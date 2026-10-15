@@ -1,5 +1,6 @@
 """build_graph(): all the wiring lives here. You write this file."""
 from langgraph.graph import StateGraph, START, END
+from langgraph.prebuilt import ToolNode, tools_condition
 
 from app.nodes import *
 
@@ -8,40 +9,31 @@ from app.state import State
 
 
 def build_graph():
-    # Stage 3
-    _classify = "classify"
-    _state_node = {"lookup":      "answer_lookup", 
-             "analysis":    "answer_analysis",
-             "report":      "answer_report", 
-             "discovery":   "answer_discovery",
-             "explain":      "answer_explain",
-             "refine":       "answer_refine",
-             "clarify":      "answer_clarify",
-             "out_of_scope": "answer_out_of_scope"}
-   
     builder = StateGraph(State)
+    #Stage 4
+    builder.add_node("classify", classify)
+    builder.add_node("agent", agent)
+    builder.add_node("tools", ToolNode(AGENT_TOOLS))
+    builder.add_node("final_answer", final_answer)
+    builder.add_node("answer_explain", answer_explain)
+    builder.add_node("answer_clarify", answer_clarify)
+    builder.add_node("answer_out_of_scope", answer_out_of_scope)
+    builder.add_edge(START, "classify")
+    builder.add_conditional_edges("classify", route_by_intent, {
+    "lookup":       "agent",
+    "analysis":     "agent",
+    "report":       "agent",
+    "discovery":    "agent",
+    "refine":       "agent",
+    "explain":      "answer_explain",
+    "clarify":      "answer_clarify",
+    "out_of_scope": "answer_out_of_scope",
+    })
 
-    ## nodes
-    builder.add_node(_classify, classify)
-    builder.add_node(_state_node["lookup"], answer_lookup)
-    builder.add_node(_state_node["analysis"], answer_analysis)
-    builder.add_node(_state_node["report"], answer_report)
-    builder.add_node(_state_node["discovery"], answer_discovery)
-    builder.add_node(_state_node["explain"], answer_explain)
-    builder.add_node(_state_node["refine"], answer_refine)
-    builder.add_node(_state_node["clarify"], answer_clarify)
-    builder.add_node(_state_node["out_of_scope"], answer_out_of_scope)
-
-    ##edges
-    builder.add_edge(START, _classify)
-    builder.add_conditional_edges(
-        _classify,
-        route_by_intent,
-        _state_node,
-    )
-    for name in _state_node.values():
+    builder.add_conditional_edges("agent", tools_condition)   # -> "tools" or END
+    builder.add_edge("tools", "final_answer")
+    builder.add_edge("final_answer", END)
+    for name in ["answer_explain", "answer_clarify", "answer_out_of_scope"]:
         builder.add_edge(name, END)
 
     return builder.compile()
-
-

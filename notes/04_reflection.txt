@@ -1,0 +1,14 @@
+Q1) Rewrite one tool docstring badly on purpose. Does tool selection change?
+Since the model also sees the tool’s name and parameter names, and fetch_dataset(code, countries, start_year, end_year) is self-explanatory, the choice of tool did not  change. 
+However, since no instruction is given about the argument style passing "Saudi Arabia" instead of "SAU" returns an error and the answer fails even though the right tool was chosen.
+
+Q2) Why test tools without the LLM?
+- Find errors easily: Determine whether a problem comes from the tool or the LLM.
+-The same input produces the same output, making tests reliable.
+-Check calculations and results directly without relying on the LLM.
+-Catch issues such as missing data, invalid inputs, or unsupported operations.
+- Confirm that tools reject invalid requests, regardless of the LLM’s behavior.
+-Tests run quickly without API calls and can be repeated after every change.
+
+Q3) What did the two-round request expose?
+It exposed the need of multiple round. A single round works only when tool calls are independent of each other. If one tool call needs the result of another (for example, fetching data before calculating), the agent must run multiple rounds. Each round follows the process: tools → agent, until no more tool calls are needed or the maximum number of rounds is reached.
