@@ -1,18 +1,25 @@
 from langchain_core.messages import HumanMessage
-from app.graph import build_graph
+from langgraph.errors import GraphRecursionError
+from langchain_core.messages import AIMessage
+from app.graph import build_graph, build_pre
 
 
 graph = build_graph()
+prebuilt = build_pre()
+
+# Diagrams
 print(graph.get_graph().draw_mermaid())
+print(prebuilt.get_graph().draw_mermaid())
 
-#Stage 3 with update
+#Stage 4 with update
 while True:
-    question = input("Your question (or 'quit'): ").strip()
-    if not question or question.lower() == "quit":
+    question = input("You: ")
+    if question.lower() in ("exit", "quit"):
         break
-
-    for update in graph.stream({"messages": [HumanMessage(question)]},
-                                stream_mode="updates"):
-        print(update)
-
-        
+    
+    try:
+        out = graph.invoke({"messages": [("user", question)]}, {"recursion_limit": 12})
+    except GraphRecursionError:
+        out = {"messages": [AIMessage("Sorry, I could not finish this request within my step budget.")]}
+    
+    print("Analyst:", out["messages"][-1].content)

@@ -1,0 +1,16 @@
+Q1) Which single edge turned the workflow into an agent?
+builder.add_edge("tools", "agent")
+
+Q2) What should happen when the step budget runs out mid-task?
+The system should stop safely and clearly report that the task is incomplete:
+1- Inform the user that the task was not completed and never present partial results as final.
+2- Explain what was completed and what remains.
+3- Ensure no operations are left partially executed.
+4- Save the execution history for debugging.
+5- Do not automatically retry with a higher limit.
+
+Q3) Is recursion_limit a cost control, a safety control, or both?
+Both, but with limitations:
+- it limits the number of agent steps and model calls, reducing costs. However, it doesn't directly limit token usage.
+- it prevents endless loops, repeated tool calls, and excessive actions. However, it doesn't prevent harmful actions within a single step.
+Therefore, tool restrictions, limited operations, and human approval are still needed to ensure safety.
