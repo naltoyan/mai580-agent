@@ -1,0 +1,9 @@
+Q1)Which state fields does review read, and which does it write?
+Reads: draft in state["draft"].
+Writes: messages in {"messages": [AIMessage(final)]}.
+
+Q2)Name one request where this fixed path is the wrong path.
+-Fixed word limit: A 500-word request gets cut to under 120 words because review always runs with a hard-coded limit.
+The user's explicit length requirement is overridden, and the fixed path can't skip or adjust that step.
+-Missing details: A vague request like "Email the client about the delay" needs a clarifying question, not a draft.
+The fixed path still sends it through generate and review, so the user gets a polished guess.
