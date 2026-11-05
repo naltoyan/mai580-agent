@@ -1,0 +1,10 @@
+condition,fact,value,recalled,turn4_prompt_messages,answer
+no_checkpointer,name,Sam,False,2,name: unknown; city: unknown; dog: unknown; tea: unknown
+no_checkpointer,city,Riyadh,False,2,name: unknown; city: unknown; dog: unknown; tea: unknown
+no_checkpointer,dog,Luna,False,2,name: unknown; city: unknown; dog: unknown; tea: unknown
+same_thread,name,Sam,True,8,name: Sam; city: Riyadh; dog: Luna; tea: unknown
+same_thread,city,Riyadh,True,8,name: Sam; city: Riyadh; dog: Luna; tea: unknown
+same_thread,dog,Luna,True,8,name: Sam; city: Riyadh; dog: Luna; tea: unknown
+new_thread_per_turn,name,Sam,False,2,name: unknown; city: unknown; dog: unknown; tea: unknown
+new_thread_per_turn,city,Riyadh,False,2,name: unknown; city: unknown; dog: unknown; tea: unknown
+new_thread_per_turn,dog,Luna,False,2,name: unknown; city: unknown; dog: unknown; tea: unknown

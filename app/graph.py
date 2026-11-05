@@ -7,10 +7,13 @@ from app.nodes import *
 
 from app.state import State
 
+from langgraph.checkpoint.memory import InMemorySaver #stage 6
+
 def build_pre():
   return create_agent(model, tools=AGENT_TOOLS, system_prompt=AGENT_PROMPT)
+  
 
-def build_graph():
+def build_graph(checkpointer=None):
     builder = StateGraph(State)
     #Stage 4
     builder.add_node("classify", classify)
@@ -36,4 +39,4 @@ def build_graph():
     for name in ["answer_explain", "answer_clarify", "answer_out_of_scope"]:
         builder.add_edge(name, END)
 
-    return builder.compile()
+    return builder.compile(checkpointer=checkpointer or InMemorySaver())

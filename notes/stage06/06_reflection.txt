@@ -1,0 +1,19 @@
+1. What exactly does a checkpoint contain?
+A checkpoint is a saved snapshot of the graph's state at a specific step. It has a "thread_id" and a unique "checkpoint_id". It contains:
+- State values: Current data, such as messages.
+- Version information: Tracks updates received by each node.
+- Metadata: The step number, source, and updates made.
+- Parent checkpoint: Links to the previous checkpoint to track history.
+- Pending writes: Saves completed work so it does not need to be repeated after a failure.
+In simple terms: A checkpoint saves the graph's current state and the information needed to continue execution later. It does not save the graph's code or database connections.
+
+2. Why is a thread the wrong place to store a student’s completed courses?
+A thread stores one conversation, while completed courses are permanent student information that should be available across conversations.
+Storing courses in a thread causes problems:
+- New threads cannot access information from previous threads.
+- Older information may disappear when conversation history is shortened.
+- Storing information in messages increases token usage.
+- Data is harder to search, update, and manage.
+The better solution: Store completed courses in a database or LangGraph Store using the student's ID.
+
+In summary: Threads store conversation history, while databases store permanent student information.

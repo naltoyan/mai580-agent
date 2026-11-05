@@ -27,6 +27,12 @@ class Classification(BaseModel):
 
 classifier = model.with_structured_output(Classification)
 
+#stage 6
+from langchain_core.messages import trim_messages
+def agent(state: State) -> dict:
+    recent = trim_messages(state["messages"], strategy="last", max_tokens=20,
+                           token_counter=len, start_on="human", include_system=True)
+
 ## nodes
 def classify(state: State) -> dict:
     system = SystemMessage(
