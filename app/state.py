@@ -1,4 +1,5 @@
 """ONE state class. Add a field when a stage needs it. Never start a new class."""
+from dataclasses import dataclass
 from typing import Annotated
 from typing_extensions import TypedDict
 from langchain_core.messages import AnyMessage
@@ -8,9 +9,10 @@ from langgraph.graph.message import add_messages
 class State(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]   # Stage 1
     intent: str        # Stage 3
+    profile: dict      # Stage 7: loaded by load_profile, shown in the agent's prompt
 
-#stage 7
-from dataclasses import dataclass
+
+# Stage 7
 @dataclass
 class Context:
     user_id: str            # set by your app after login, never by the model

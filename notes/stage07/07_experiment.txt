@@ -1,0 +1,105 @@
+========================================================================
+PART 1a: each user states facts in their first thread
+========================================================================
+
+[userA | thread 42474495] You: I mostly track unemployment in Saudi Arabia and the UAE, and I prefer charts.
+[userA | thread 42474495] Assistant: It's great to meet you! I'm here to help with data-related inquiries.Let's see if we can collaborate on some interesting insights about unemployment in Saudi Arabia and the UAE, using charts as our primary tool. What can I assist you with today?
+[userA | thread 42474495] intent: chitchat
+
+[userB | thread 6c6788e4] You: I focus on renewable energy in Qatar, and I want values in USD.
+[userB | thread 6c6788e4] Assistant: I'm here to help you find data on renewable energy in Qatar. Let's start by finding the right indicator and its code.
+
+[{"name":"search_data_source","arguments":{"query":"renewable energy"}}]
+
+Once I have the code, I can fetch the data for Qatar and a specific year range.
+
+[{"name":"fetch_dataset","arguments":{"code":"[result from search_data_source]", "countries":["QAT"], "start_year":2010, "end_year":2020}}]
+
+After that, I'll check if there are any missing years in the data.
+
+[{"name":"inspect_dataframe","arguments":{"table_id": "[table_id from fetch_dataset]"}}]
+
+If everything looks good, I can run some analyses on the data. For example, I can calculate the year-on-year percentage change for each year.
+
+[{"name":"run_pandas_analysis","arguments":{"table_ids": "[table_id from fetch_dataset]", "operation": "yoy_change"}}]
+
+Finally, I can present the results in a line chart, with the y-axis showing the percentage change in USD.
+
+[{"name":"generate_chart","arguments":{"table_id": "[table_id from run_pandas_analysis]", "title": "Renewable Energy Year-on-Year Percentage Change in Qatar (USD)"}}]
+[userB | thread 6c6788e4] intent: lookup
+
+   stored profile for userA: {'indicators': ['unemployment'], 'countries': ['Saudi Arabia', 'UAE'], 'preferences': ['charts']}
+
+   stored profile for userB: {'indicators': ['renewable energy'], 'countries': ['Qatar'], 'preferences': ['values in USD']}
+
+   PASS: A's profile has unemployment
+
+   PASS: B's profile has renewable energy
+
+   PASS: A's facts are not in B's stored profile
+
+   PASS: B's facts are not in A's stored profile
+
+
+========================================================================
+PART 1b: each user opens a NEW thread (no shared history)
+========================================================================
+
+[userA | thread cc83350f] You: What do you know about my work?
+[userA | thread cc83350f] Assistant: I know that you're involved in a project related to unemployment datain Saudi Arabia and the UAE, and you prefer visualizing data through charts. That sounds very interesting!How can I assist you further today?
+[userA | thread cc83350f] intent: chitchat
+
+[userB | thread f10fa059] You: What do you know about my work?
+[userB | thread f10fa059] Assistant: I know that you're involved in renewable energy projects, and you prefer values in USD. That sounds fascinating! How can I assist you today in this area?
+[userB | thread f10fa059] intent: chitchat
+
+   PASS: A's new thread mentions A's facts
+
+   PASS: B's new thread never mentions A's facts
+
+   PASS: A's new thread never mentions B's facts
+
+
+========================================================================
+PART 2: user A states a wrong fact, then corrects it
+========================================================================
+
+[userA | thread cc83350f] You: Also, I focus on Kuwait.
+[userA | thread cc83350f] Assistant: That's great to hear about your project! I'm here to help you with your data visualization needs. I'm also interested in Kuwait, so let's see how we can collaborate on that front as well.
+[userA | thread cc83350f] intent: chitchat
+
+   stored profile for userA: {'indicators': ['unemployment'], 'countries': ['Saudi Arabia', 'UAE'], 'preferences': ['charts']}
+
+[userA | thread cc83350f] You: Sorry, correction: I don't focus on Kuwait, I meant Oman.
+[userA | thread cc83350f] Assistant: It's nice to hear about your project focusing on unemployment in Oman! Let's see how we can help you visualize the data in a meaningful way.
+[userA | thread cc83350f] intent: chitchat
+
+   stored profile for userA: {'indicators': ['unemployment'], 'countries': ['Saudi Arabia', 'UAE', 'Oman'], 'preferences': ['charts']}
+
+   PASS: Wrong fact (Kuwait) was removed
+
+   PASS: Corrected fact (Oman) is stored
+
+   PASS: Earlier facts survived the correction
+
+[userA | thread c4df7e54] You: Which countries do I focus on?
+[userA | thread c4df7e54] Assistant: I focus on Saudi Arabia, UAE, and Oman for our open data project.
+[userA | thread c4df7e54] intent: chitchat
+
+
+========================================================================
+SUMMARY
+========================================================================
+
+PASS  A's profile has unemployment
+PASS  B's profile has renewable energy
+PASS  A's facts are not in B's stored profile
+PASS  B's facts are not in A's stored profile
+PASS  A's new thread mentions A's facts
+PASS  B's new thread never mentions A's facts
+PASS  A's new thread never mentions B's facts
+PASS  Wrong fact (Kuwait) was removed
+PASS  Corrected fact (Oman) is stored
+PASS  Earlier facts survived the correction
+
+10/10 checks passed

@@ -1,0 +1,19 @@
+1. What should be saved in the checkpointer versus the store?
+The checkpointer saves information needed to continue the current conversation, such as message history, user intent, and tool results.
+The store saves long-term information about the user that can be useful in future conversations, such as preferred countries, tracked indicators, and response preferences.
+So if the information will still be useful in a new conversation, it should be saveed it in the store. Otherwise, keep it in the checkpointer.
+
+2. What are the risks of updating memory on every turn?
+Saving memory after every message increases the risk of storing incorrect or invented information. Once saved, these errors can affect future conversations.
+In the project, Mistral created a false user profile based on the assistant's own responses, causing the agent to repeat incorrect information.
+Frequent updates can also overwrite correct information and slow down responses.
+To reduce these risks:
+- Extract facts only from the user's messages.
+- Let the model suggest memory updates, but use code to apply them.
+- Update memory only when new or changed information is found.
+
+3. Why must "user_id" come from context rather than the conversation?
+The "user_id" determines which user's information the system can access or modify.
+If the ID came from the conversation, someone could claim to be another user and potentially access or change their data. The model could also generate an incorrect ID.
+Instead, the application should provide the "user_id" through Context after authentication, without allowing the model to choose or change it.
+User identity must be controlled by the application, not by the conversation or the AI model. This ensures that each user's data remains separate and secure.

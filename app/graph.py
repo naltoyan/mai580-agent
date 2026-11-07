@@ -11,32 +11,47 @@ from langgraph.checkpoint.memory import InMemorySaver #stage 6
 
 def build_pre():
   return create_agent(model, tools=AGENT_TOOLS, system_prompt=AGENT_PROMPT)
-  
 
-def build_graph(checkpointer=None):
-    builder = StateGraph(State)
-    #Stage 4
+
+from langgraph.store.memory import InMemoryStore
+
+
+def build_graph(checkpointer=None, store=None):
+    builder = StateGraph(State, context_schema=Context)
+
+    builder.add_node("load_profile", load_profile)
     builder.add_node("classify", classify)
     builder.add_node("agent", agent)
     builder.add_node("tools", ToolNode(AGENT_TOOLS))
+    builder.add_node("answer_chitchat", answer_chitchat)
     builder.add_node("answer_explain", answer_explain)
     builder.add_node("answer_clarify", answer_clarify)
     builder.add_node("answer_out_of_scope", answer_out_of_scope)
-    builder.add_edge(START, "classify")
+    builder.add_node("remember", remember)
+
+    builder.add_edge(START, "load_profile")
+    builder.add_edge("load_profile", "classify")
     builder.add_conditional_edges("classify", route_by_intent, {
-    "lookup":       "agent",
-    "analysis":     "agent",
-    "report":       "agent",
-    "discovery":    "agent",
-    "refine":       "agent",
-    "explain":      "answer_explain",
-    "clarify":      "answer_clarify",
-    "out_of_scope": "answer_out_of_scope",
+        "chitchat":     "answer_chitchat",
+        "lookup":       "agent",
+        "analysis":     "agent",
+        "report":       "agent",
+        "discovery":    "agent",
+        "refine":       "agent",
+        "explain":      "answer_explain",
+        "clarify":      "answer_clarify",
+        "out_of_scope": "answer_out_of_scope",
     })
 
-    builder.add_conditional_edges("agent", tools_condition)   # -> "tools" or END
-    builder.add_edge("tools", "agent")               # was: "tools" -> "final_answer"
-    for name in ["answer_explain", "answer_clarify", "answer_out_of_scope"]:
-        builder.add_edge(name, END)
+    # agent: tool call -> tools, final answer -> remember
+    builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: "remember"})
+    builder.add_edge("tools", "agent")
 
-    return builder.compile(checkpointer=checkpointer or InMemorySaver())
+    for name in ["answer_chitchat", "answer_explain", "answer_clarify", "answer_out_of_scope"]:
+        builder.add_edge(name, "remember")
+    builder.add_edge("remember", END)
+
+    return builder.compile(
+        checkpointer=checkpointer or InMemorySaver(),
+        store=store or InMemoryStore(),
+    )
