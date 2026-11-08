@@ -1,0 +1,28 @@
+1. When is workflow RAG better than agentic RAG?
+
+Workflow RAG is better for simple questions that only need one search, such as looking up a specific policy.
+In the tests, both approaches found the correct files for all 15 questions and provided correct citations. However, agentic RAG:
+- Used 67% more tokens (1,199 vs. 720 per question).
+- Required two model calls instead of one.
+- Never needed a second search.
+- Sometimes added unsupported information.
+Workflow RAG is faster, cheaper, and more suitable for simple questions. Agentic RAG is more useful for complex questions that require multiple searches, query adjustments, or different tools.
+
+2. How did chunk size affect the hit rate?
+Chunk size did not affect the hit rate. Both approaches achieved 100% top-4 hit rate with chunk sizes of 400, 800, and 1600 characters.
+This is probably because the dataset was small (15 files), making it easy to retrieve the correct file.
+However, chunk size affected efficiency and citation accuracy:
+- Smaller chunks: Used fewer tokens but caused one citation error.
+- Larger chunks: Used more tokens without improving the hit rate.
+For workflow RAG, token usage increased from 495 to 720 to 1,114 as chunk size increased.
+Smaller chunks were more efficient, but chunk size should be tested further using harder questions or top-1 retrieval accuracy.
+
+3. What should the agent do when retrieval returns nothing relevant?
+The agent should clearly state that the available documents do not contain the answer, rather than guessing or inventing information.
+In one of the tests, the model invented an API rate-limit policy and cited a nonexistent file (`06-api-usage.md`). This shows that prompting alone is not enough to prevent hallucinations.
+To prevent this, the system should:
+- Check relevance: Reject retrieved results that fall below a similarity threshold.
+- Use a fixed response: If no relevant documents are found, state that the question is not covered.
+- Validate citations: Ensure the answer only cites files that were actually retrieved.
+- Suggest alternatives: When appropriate, direct the user to related policies or the responsible person.
+The system should prioritize accuracy over providing an answer. These safeguards should be enforced through code, not just prompts.

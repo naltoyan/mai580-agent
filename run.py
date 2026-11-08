@@ -44,7 +44,7 @@ with SqliteSaver.from_conn_string("memory.db") as saver:
 
         result = graph.invoke({"messages": [HumanMessage(question)]}, config, context=context)
         print("Assistant:", result["messages"][-1].content)
-        #print("[intent]", result.get("intent"))
+        print("[intent]", result.get("intent"))
         #print("[profile]", store.get(("users", user_id), "profile"))
 
         # turns = sum(isinstance(m, HumanMessage) for m in result["messages"])

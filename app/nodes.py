@@ -47,6 +47,7 @@ def _with_system(state: State, instructions: str) -> dict:
 
 Intent = Literal[
     "chitchat",      # greetings, thanks, small talk, personal info
+    "policy",        # #stage 8
     "lookup",        # retrieve one or a few values, no computation
     "analysis",      # compute, compare, trend, or chart
     "report",        # full analysis written up for publication (needs human approval)
@@ -68,29 +69,43 @@ classifier = model.with_structured_output(Classification)
 def classify(state: State) -> dict:
     system = SystemMessage(
         "Classify the user's latest message into exactly one category.\n"
-        "chitchat = greetings, thanks, small talk, or the user sharing or asking about "
-        "themselves or this conversation (their name, their courses, what they said earlier);\n"
+        "chitchat = greetings, thanks, small talk, or the user sharing, correcting or asking "
+        "about themselves, their work or this conversation;\n"
+        "policy = asks whether something is allowed, required, or how data must be handled under "
+        "the project's rules. Questions like 'Can I…', 'Am I allowed to…', 'Is it OK to…', "
+        "'Should I…', 'What are the rules for…' about citing, licences, missing data, "
+        "interpolation, comparisons, units, charts, publishing, personal data or memory are "
+        "ALWAYS policy;\n"
         "lookup = wants one or a few specific values of a PUBLIC DATA INDICATOR "
         "(e.g. GDP, population, unemployment), with no calculation, comparison, or chart;\n"
         "analysis = wants a calculation, trend, comparison, ranking, anomalies, or a chart of indicators;\n"
         "report = wants the analysis written up as a report or brief to publish or share;\n"
         "discovery = wants to know what data or indicators exist, not values;\n"
-        "explain = asks about a previous answer's source, method, or what an indicator means;\n"
+        "explain = asks about a PREVIOUS answer in this conversation (where a number came from, "
+        "how it was calculated) or what an indicator means;\n"
         "refine = changes a previous result;\n"
         "clarify = a data request too vague to plan without guessing heavily;\n"
-        "out_of_scope = forecasts, causal or policy-impact claims, private or non-public data, "
-        "or topics unrelated to public indicators.\n\n"
+        "out_of_scope = asks you to DO something outside scope: forecasts, causal or "
+        "policy-impact claims, private or non-public data, or topics unrelated to public indicators.\n\n"
         "Examples:\n"
         "'hi' -> chitchat\n"
         "'my name is Sara' -> chitchat\n"
         "'what is my name?' -> chitchat\n"
         "'I'm a policy analyst at the Ministry of Economy' -> chitchat\n"
         "'I mostly track unemployment, and I prefer charts' -> chitchat\n"
+        "'Actually I don't follow Bahrain, I meant Jordan' -> chitchat\n"
         "'what do you know about my work?' -> chitchat\n"
         "'thanks!' -> chitchat\n"
+        "'Can I interpolate missing years?' -> policy\n"
+        "'How should I cite World Bank data?' -> policy\n"
+        "'Are forecasts allowed?' -> policy\n"
+        "'Is it OK to publish without review?' -> policy\n"
         "'What was Saudi GDP in 2022?' -> lookup\n"
         "'Compare unemployment in Saudi and the UAE since 2015' -> analysis\n"
-        "'Where did that number come from?' -> explain"
+        "'What indicators do you have on energy?' -> discovery\n"
+        "'Where did that number come from?' -> explain\n"
+        "'What does GDP growth mean?' -> explain\n"
+        "'Forecast Saudi unemployment for 2030' -> out_of_scope"
     )
     result = classifier.invoke([system] + state["messages"])
     return {"intent": result.intent}
@@ -337,3 +352,25 @@ def remember(state: State, runtime: Runtime[Context]) -> dict:
     if merged != old_profile:
         runtime.store.put(ns, "profile", merged)
     return {}
+
+
+## stage 8
+from app.rag import retrieve_docs
+
+def retrieve(state: State) -> dict:
+    return {"retrieved_docs": retrieve_docs(state["messages"][-1].content)}
+
+
+def grounded_answer(state: State) -> dict:
+    context = "\n\n".join(f"[{d['source']}] {d['text']}" for d in state["retrieved_docs"])
+
+    system = SystemMessage(
+        "Answer ONLY from the sources below. Cite every claim as [source]. "
+        "If the sources do not contain the answer, say you do not know.\n\n" + context)
+    print(system)
+
+    #return {"messages": [model.invoke([system] + state["messages"])]} # original
+
+    #Attach last question only instead of the whole history. 
+    #Otherwise, the model will invent policy files
+    return {"messages": [model.invoke([system, state["messages"][-1].content])]} 

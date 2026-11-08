@@ -10,6 +10,7 @@ class State(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]   # Stage 1
     intent: str        # Stage 3
     profile: dict      # Stage 7: loaded by load_profile, shown in the agent's prompt
+    retrieved_docs: list[dict]   # Stage 8: policy sections from retrieve
 
 
 # Stage 7

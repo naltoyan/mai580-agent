@@ -9,6 +9,8 @@ from langchain_core.tools import tool
 import matplotlib
 import matplotlib.pyplot as plt
 
+from app.rag import search_policies
+
 CATALOGUE = json.loads(Path("data/catalogue.json").read_text())
 TABLES: dict[str, pd.DataFrame] = {}      # table_id -> data fetched or computed in this session
 PROVENANCE: dict[str, list[dict]] = {}    # table_id -> steps that produced it
@@ -121,4 +123,5 @@ def publish_report(title: str, content: str) -> dict:
 
 
 TOOLS = [search_data_source, fetch_dataset, inspect_dataframe,
-         run_pandas_analysis, generate_chart, publish_report]
+         run_pandas_analysis, generate_chart, publish_report, 
+         search_policies] #stage 8
