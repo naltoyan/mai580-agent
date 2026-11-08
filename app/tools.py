@@ -16,13 +16,31 @@ TABLES: dict[str, pd.DataFrame] = {}      # table_id -> data fetched or computed
 PROVENANCE: dict[str, list[dict]] = {}    # table_id -> steps that produced it
 
 
+# @tool
+# def search_data_source(query: str) -> list[dict]:
+#     """Find indicators matching a topic, e.g. "GDP", "population", "renewable energy"."""
+#     words = query.lower().split()
+#     return [{"code": code, "title": e["title"], "unit": e["unit"], "topic": e["topic"]}
+#             for code, e in CATALOGUE.items()
+#             if any(w in f"{e['title']} {e['topic']} {e['description']}".lower() for w in words)]
+
+#stage 9
+# An empty or “all” query lists every indicator.
+# A query that matches nothing returns the full list with a note
 @tool
-def search_data_source(query: str) -> list[dict]:
-    """Find indicators matching a topic, e.g. "GDP", "population", "renewable energy"."""
+def search_data_source(query: str = "") -> list[dict]:
+    """Find indicators matching a topic, e.g. "GDP", "population", "renewable energy".
+    If nothing matches (or the query is empty), every indicator is listed.
+    Each result shows the latest year with a value for each country."""
+    def describe(code, e):
+        latest = {c: max((int(y) for y, v in vals.items() if v is not None), default=None)
+                  for c, vals in e["values"].items()}
+        return {"code": code, "title": e["title"], "unit": e["unit"], "latest_year": latest}
+
     words = query.lower().split()
-    return [{"code": code, "title": e["title"], "unit": e["unit"], "topic": e["topic"]}
-            for code, e in CATALOGUE.items()
-            if any(w in f"{e['title']} {e['topic']} {e['description']}".lower() for w in words)]
+    found = [describe(c, e) for c, e in CATALOGUE.items()
+             if any(w in f"{c} {e['title']} {e['topic']} {e['description']}".lower() for w in words)]
+    return found or [describe(c, e) for c, e in CATALOGUE.items()]
 
 
 @tool
@@ -42,8 +60,10 @@ def fetch_dataset(code: str, countries: list[str], start_year: int, end_year: in
     TABLES[table_id] = pd.DataFrame(rows)
     PROVENANCE[table_id] = [{"step": "fetch", "code": code, "source": entry["source"],
                              "countries": countries, "years": [start_year, end_year]}]
+    df = TABLES[table_id]
     return {"table_id": table_id, "title": entry["title"], "unit": entry["unit"],
-            "rows": len(rows), "source": entry["source"], "note": entry.get("note", "")}
+            "rows": len(rows), "source": entry["source"], "note": entry.get("note", ""),
+            "values": df.astype(object).where(df.notna(), None).to_dict("records")}
 
 
 @tool

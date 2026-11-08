@@ -1,6 +1,7 @@
-import os
-os.environ["NO_PROXY"] = "localhost,127.0.0.1"
+#import os
+#os.environ["NO_PROXY"] = "localhost,127.0.0.1"
 
+import time
 import uuid
 from pathlib import Path
 
@@ -11,45 +12,40 @@ from langgraph.store.memory import InMemoryStore
 from app.graph import build_graph
 from app.state import Context
 
-THREAD_FILE = Path("current_thread.txt")
-
-user_id = input("User ID: ").strip() or "s123"
+user_id = input("User ID: ").strip() or "u123"
 context = Context(user_id=user_id)
-
-thread_id = str(uuid.uuid4())
-THREAD_FILE.write_text(thread_id)
-config = {"configurable": {"thread_id": thread_id}}
-
+config = {"configurable": {"thread_id": str(uuid.uuid4())}}
 store = InMemoryStore()
 
 with SqliteSaver.from_conn_string("memory.db") as saver:
     graph = build_graph(checkpointer=saver, store=store)
 
     while True:
-        question = input("You: ")
+        question = input("\nYou: ")
         if question.lower() in ("exit", "quit"):
             break
-
         if question == "/new":
-            thread_id = str(uuid.uuid4())
-            THREAD_FILE.write_text(thread_id)
-            config = {"configurable": {"thread_id": thread_id}}
-            print(f"New thread: {thread_id}")
+            config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+            print("New thread.")
             continue
-
         if question == "/forget":
             store.delete(("users", user_id), "profile")
-            print(f"Profile for {user_id} deleted.")
+            print("Profile deleted.")
             continue
 
-        result = graph.invoke({"messages": [HumanMessage(question)]}, config, context=context)
-        print("Assistant:", result["messages"][-1].content)
-        print("[intent]", result.get("intent"))
-        #print("[profile]", store.get(("users", user_id), "profile"))
+        trace = []
+        for chunk in graph.stream({"messages": [HumanMessage(question)]}, config,
+                                  context=context, stream_mode="updates"):
+            for node, update in chunk.items():
+                print(f"[{node}]", update)
+                trace.append(f"## {node}\n\n{update}\n")
 
-        # turns = sum(isinstance(m, HumanMessage) for m in result["messages"])
-        # if turns == 3:
-        #     print("\n--- State ---")
-        #     print("Values:", graph.get_state(config).values)
-        #     print("History length:", len(list(graph.get_state_history(config))))
-        #     print("-------------\n")
+        answer = graph.get_state(config).values["messages"][-1].content
+        print("\nAssistant:", answer)
+
+        if any(t.startswith("## planner") for t in trace):
+            Path("notes").mkdir(exist_ok=True)
+            path = Path("notes") / f"plan_trace_{time.strftime('%Y%m%d_%H%M%S')}.md"
+            path.write_text(f"# Plan trace\n\nRequest: {question}\n\n" + "\n".join(trace)
+                            + f"\n## Final answer\n\n{answer}\n", encoding="utf-8")
+            print("Trace saved:", path)

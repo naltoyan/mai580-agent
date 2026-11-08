@@ -1,0 +1,9 @@
+1. What is the problem with a fixed plan, and how does the replanner solve it?
+A fixed plan follows predefined steps without considering their results. It cannot adapt when a step fails, returns unexpected data, or becomes unnecessary.
+A replanner solves this by reviewing the results after each step and updating the remaining plan. It can add, remove, or change steps as needed.
+Howver, without a step limit, the replanner may repeat a failed step indefinitely (one of the tests repeated one step 8 times). 
+
+2. Why does "past_steps" need a reducer but "plan" does not?
+- "plan": Only needs the latest version, so each update replaces the previous plan.
+- "past_steps": Must keep a history of completed steps. The "operator.add" reducer appends new results instead of replacing earlier ones.
+With a checkpointer, "past_steps" can include steps from previous requests in the same thread. It is better to use "steps_start" to identify only the steps belonging to the current request.

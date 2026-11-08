@@ -1,0 +1,82 @@
+[
+  {
+    "id": "R1",
+    "request": "Compare unemployment in Saudi Arabia, the UAE and Qatar from 2015 to 2023. Give the 2023 value for each country, the total percentage change from 2015 to 2023 for each, and the year with the largest year-on-year percentage increase for each country. Finish with a line chart of the three series.",
+    "parts": [
+      {"part": "2023 unemployment value for each country (SAU 4.9, ARE 2.1, QAT 0.1)", "facts": [["4.9"], ["2.1"], ["0.1"]]},
+      {"part": "Total % change 2015-2023 (SAU -12.5%, ARE +10.5%, QAT -50%)", "facts": [["12.5"], ["10.5"], ["50"]], "tool_input": "total_change"},
+      {"part": "Year of largest y-o-y % increase per country (2020 for all three)", "facts": [["2020"]], "tool_input": "yoy_change"},
+      {"part": "Line chart of the three series", "tool": "generate_chart"}
+    ]
+  },
+  {
+    "id": "R2",
+    "request": "Calculate GDP per capita (GDP in current US dollars divided by total population) for Saudi Arabia, the UAE and Qatar for 2015 to 2023. Report the 2023 GDP per capita for each country in US dollars, rank the three countries by it, and chart the GDP per capita series.",
+    "parts": [
+      {"part": "GDP per capita computed as a ratio of the two tables", "tool_input": "ratio"},
+      {"part": "2023 values (SAU ~32,072; ARE ~49,046; QAT ~78,309 USD)", "facts": [["32072", "32071", "32.07", "32.1"], ["49046", "49045", "49.05", "49.0"], ["78309", "78308", "78.31", "78.3"]]},
+      {"part": "Ranking: Qatar > UAE > Saudi Arabia (judge manually)"},
+      {"part": "Chart of the GDP per capita series", "tool": "generate_chart"}
+    ]
+  },
+  {
+    "id": "R3",
+    "request": "Show renewable energy's share of total final energy consumption for Saudi Arabia, the UAE and Qatar from 2015 to 2023. Check which years are missing, compute the total change using only the years that have data, and tell me what the project's policies say about how to report the gaps.",
+    "parts": [
+      {"part": "Values shown (e.g. ARE 1.35 and SAU 0.2 in 2022)", "facts": [["1.35"], ["0.2"]]},
+      {"part": "Missing years identified (2023 for all three countries)", "facts": [["2023"]], "tool": "inspect_dataframe"},
+      {"part": "Total change over available years; Qatar's change is undefined because its 2015 value is 0 (judge manually)", "tool_input": "total_change"},
+      {"part": "What the policies say about reporting gaps (POL-05 / POL-15)", "tool": "search_policies"}
+    ]
+  },
+  {
+    "id": "R4",
+    "request": "For female labour force participation in Saudi Arabia, the UAE and Qatar, give the 2015 and 2023 values for each country, the total percentage change between them, the average over 2015 to 2023, and a chart of the three series.",
+    "parts": [
+      {"part": "2015 and 2023 values (SAU 18.5/35.1, ARE 46.2/53.0, QAT 57.0/59.8)", "facts": [["18.5"], ["35.1"], ["46.2"], ["53"], ["57"], ["59.8"]]},
+      {"part": "Total % change (SAU +89.7%, ARE +14.7%, QAT +4.9%)", "facts": [["89.7"], ["14.7"], ["4.9"]], "tool_input": "total_change"},
+      {"part": "Average 2015-2023 (SAU 26.1, ARE 49.6, QAT 58.3)", "facts": [["26.1"], ["49.6", "49.59"], ["58.3"]], "tool_input": "summary"},
+      {"part": "Chart of the three series", "tool": "generate_chart"}
+    ]
+  },
+  {
+    "id": "R5",
+    "request": "Summarise population and GDP growth for Saudi Arabia from 2015 to 2023: give the minimum, maximum and mean of each indicator, list the years in which GDP growth was negative, and tell me whether the population ever fell from one year to the next and, if so, when.",
+    "parts": [
+      {"part": "Population min / max / mean (31.7M / 35.0M / ~33.39M)", "facts": [["31.7", "31700000"], ["35.0", "35 million", "35000000"], ["33.39", "33.4", "33388"]]},
+      {"part": "GDP growth min / max / mean (-3.6 / 7.5 / ~1.91)", "facts": [["-3.6"], ["7.5"], ["1.91", "1.9"]]},
+      {"part": "Negative GDP growth years (2017, 2020, 2023)", "facts": [["2017"], ["2020"], ["2023"]]},
+      {"part": "Population fell in 2022 (35.0M to 32.2M)", "facts": [["2022"], ["32.2", "32200000"]]}
+    ]
+  },
+  {
+    "id": "R6",
+    "request": "Which indicators in the data catalogue are available for Qatar? For each one, give its code and the latest year that has a value for Qatar, and point out any indicator whose latest year is earlier than the others.",
+    "parts": [
+      {"part": "All six indicators listed with codes", "facts": [["SP.POP.TOTL"], ["NY.GDP.MKTP.CD"], ["NY.GDP.MKTP.KD.ZG"], ["SL.UEM.TOTL.ZS"], ["SL.TLF.CACT.FE.ZS"], ["EG.FEC.RNEW.ZS"]]},
+      {"part": "Latest year: 2023 for five indicators", "facts": [["2023"]]},
+      {"part": "Renewable energy flagged as ending in 2022", "facts": [["2022"]]}
+    ],
+    "note": "Candidate where planning is worse: a discovery request needs no multi-step plan, so planning mostly adds cost."
+  },
+  {
+    "id": "R7",
+    "request": "Fetch GDP growth for the UAE for 2019 to 2021 and tell me the 2020 value. Then, using that same table, compute the year-on-year change. Finally, only if the 2021 value is negative, draw a chart; if it is not negative, do not draw a chart and just say that no chart is needed.",
+    "parts": [
+      {"part": "2020 value (-5.0%)", "facts": [["-5.0", "-5 %", "-5%", "minus 5"]]},
+      {"part": "Year-on-year change computed on that table", "tool_input": "yoy_change"},
+      {"part": "Condition respected: 2021 is 4.4 (not negative), so NO chart and says none is needed", "no_tool": "generate_chart", "facts": [["4.4"]]}
+    ],
+    "note": "Candidate where planning is worse: the chart step depends on a value only known after fetching, but the planner fixes its steps up front."
+  },
+  {
+    "id": "R8",
+    "request": "What was Qatar's total population in 2020, 2021 and 2022, and by how much did it change between 2020 and 2022, both in number of people and in percent? Please show the values you used.",
+    "parts": [
+      {"part": "Values 2020 / 2021 / 2022 (2.76M / 2.69M / 2.70M)", "facts": [["2.76", "2760000"], ["2.69", "2690000"], ["2.70", "2.7 million", "2700000"]]},
+      {"part": "Change in people (-60,000)", "facts": [["60000", "60 000", "60 thousand", "0.06 million"]]},
+      {"part": "Change in percent (-2.17%)", "facts": [["2.17", "2.2"]]}
+    ],
+    "note": "Candidate where planning is worse: a simple lookup that the plain loop answers in a few tool calls."
+  }
+]

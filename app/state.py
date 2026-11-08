@@ -4,6 +4,7 @@ from typing import Annotated
 from typing_extensions import TypedDict
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
+import operator
 
 
 class State(TypedDict, total=False):
@@ -11,9 +12,16 @@ class State(TypedDict, total=False):
     intent: str        # Stage 3
     profile: dict      # Stage 7: loaded by load_profile, shown in the agent's prompt
     retrieved_docs: list[dict]   # Stage 8: policy sections from retrieve
+    plan: list[str]                                     # Stage 9
+    past_steps: Annotated[list[tuple[str, str]], operator.add]   # Stage 9
 
 
 # Stage 7
 @dataclass
 class Context:
     user_id: str            # set by your app after login, never by the model
+
+
+
+
+    

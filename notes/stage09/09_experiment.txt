@@ -1,0 +1,11 @@
+planning was worse in R5
+The plain loop answered all four parts correctly, with 6 tool calls in 4.1 s. The planner answered only 2 of 4, and its numbers were wrong:
+Mean population 33.9M; the correct value is 33.39M.
+Mean GDP growth 1.7%; the correct value is 1.91%.
+The planner ran only steps 1–2 of its 6-step plan, which fetched the population and GDP growth series. The replanner then marked the task done and calculated the means itself, without calling run_pandas_analysis, and got them wrong. The planner made fewer tool calls than the plain loop (4 vs 6) and still took longer (9.9 s vs 4.1 s), because the planner and replanner calls add up.
+
+Problems with the planner:
+-It never draws a chart. In R1, R2 and R4, the replanner ended the task before the chart step and described a chart in text or drew one in ASCII. Every lost part in those three requests is the chart.
+-The replanner does tool work without tools. It stops as soon as it has the data and does the remaining calculations itself. -Sometimes the results are right (R3, R7) and sometimes wrong (R5), and either way they skip the “arithmetic through tools” rule.
+-The replanner invents content. In R3 the policy step never ran, yet the final answer describes the policies, including a rule that isn’t in them (“unless explicitly allowed”). In R1 and R2 it adds causal claims (“likely due to COVID-19”) that no tool produced.
+-It costs more even when it succeeds. In R6, R7 and R8, both versions were complete, but the planner used 2–4× the tokens and 3–5× the time.

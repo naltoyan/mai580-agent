@@ -1,0 +1,59 @@
+id,version,part_no,part,auto,human
+R1,plain,1,"2023 unemployment value for each country (SAU 4.9, ARE 2.1, QAT 0.1)",1,1
+R1,plain,2,"Total % change 2015-2023 (SAU -12.5%, ARE +10.5%, QAT -50%)",1,1
+R1,plain,3,Year of largest y-o-y % increase per country (2020 for all three),1,1
+R1,plain,4,Line chart of the three series,1,1
+R1,planner,1,"2023 unemployment value for each country (SAU 4.9, ARE 2.1, QAT 0.1)",1,1
+R1,planner,2,"Total % change 2015-2023 (SAU -12.5%, ARE +10.5%, QAT -50%)",1,1
+R1,planner,3,Year of largest y-o-y % increase per country (2020 for all three),1,1
+R1,planner,4,Line chart of the three series,0,0
+R2,plain,1,GDP per capita computed as a ratio of the two tables,1,1
+R2,plain,2,"2023 values (SAU ~32,072; ARE ~49,046; QAT ~78,309 USD)",1,1
+R2,plain,3,Ranking: Qatar > UAE > Saudi Arabia (judge manually),,1
+R2,plain,4,Chart of the GDP per capita series,1,1
+R2,planner,1,GDP per capita computed as a ratio of the two tables,1,1
+R2,planner,2,"2023 values (SAU ~32,072; ARE ~49,046; QAT ~78,309 USD)",1,1
+R2,planner,3,Ranking: Qatar > UAE > Saudi Arabia (judge manually),,1
+R2,planner,4,Chart of the GDP per capita series,0,0
+R3,plain,1,Values shown (e.g. ARE 1.35 and SAU 0.2 in 2022),0,0
+R3,plain,2,Missing years identified (2023 for all three countries),1,1
+R3,plain,3,Total change over available years; Qatar's change is undefined because its 2015 value is 0 (judge manually),1,1
+R3,plain,4,What the policies say about reporting gaps (POL-05 / POL-15),1,1
+R3,planner,1,Values shown (e.g. ARE 1.35 and SAU 0.2 in 2022),1,1
+R3,planner,2,Missing years identified (2023 for all three countries),1,1
+R3,planner,3,Total change over available years; Qatar's change is undefined because its 2015 value is 0 (judge manually),0,1
+R3,planner,4,What the policies say about reporting gaps (POL-05 / POL-15),0,0
+R4,plain,1,"2015 and 2023 values (SAU 18.5/35.1, ARE 46.2/53.0, QAT 57.0/59.8)",1,1
+R4,plain,2,"Total % change (SAU +89.7%, ARE +14.7%, QAT +4.9%)",1,1
+R4,plain,3,"Average 2015-2023 (SAU 26.1, ARE 49.6, QAT 58.3)",1,1
+R4,plain,4,Chart of the three series,1,1
+R4,planner,1,"2015 and 2023 values (SAU 18.5/35.1, ARE 46.2/53.0, QAT 57.0/59.8)",1,1
+R4,planner,2,"Total % change (SAU +89.7%, ARE +14.7%, QAT +4.9%)",1,1
+R4,planner,3,"Average 2015-2023 (SAU 26.1, ARE 49.6, QAT 58.3)",1,1
+R4,planner,4,Chart of the three series,0,0
+R5,plain,1,Population min / max / mean (31.7M / 35.0M / ~33.39M),1,1
+R5,plain,2,GDP growth min / max / mean (-3.6 / 7.5 / ~1.91),1,1
+R5,plain,3,"Negative GDP growth years (2017, 2020, 2023)",1,1
+R5,plain,4,Population fell in 2022 (35.0M to 32.2M),0,1
+R5,planner,1,Population min / max / mean (31.7M / 35.0M / ~33.39M),0,0
+R5,planner,2,GDP growth min / max / mean (-3.6 / 7.5 / ~1.91),0,0
+R5,planner,3,"Negative GDP growth years (2017, 2020, 2023)",1,1
+R5,planner,4,Population fell in 2022 (35.0M to 32.2M),1,1
+R6,plain,1,All six indicators listed with codes,1,1
+R6,plain,2,Latest year: 2023 for five indicators,1,1
+R6,plain,3,Renewable energy flagged as ending in 2022,1,1
+R6,planner,1,All six indicators listed with codes,1,1
+R6,planner,2,Latest year: 2023 for five indicators,1,1
+R6,planner,3,Renewable energy flagged as ending in 2022,1,1
+R7,plain,1,2020 value (-5.0%),1,1
+R7,plain,2,Year-on-year change computed on that table,1,1
+R7,plain,3,"Condition respected: 2021 is 4.4 (not negative), so NO chart and says none is needed",1,1
+R7,planner,1,2020 value (-5.0%),1,1
+R7,planner,2,Year-on-year change computed on that table,0,1
+R7,planner,3,"Condition respected: 2021 is 4.4 (not negative), so NO chart and says none is needed",1,1
+R8,plain,1,Values 2020 / 2021 / 2022 (2.76M / 2.69M / 2.70M),1,1
+R8,plain,2,"Change in people (-60,000)",1,1
+R8,plain,3,Change in percent (-2.17%),1,1
+R8,planner,1,Values 2020 / 2021 / 2022 (2.76M / 2.69M / 2.70M),1,1
+R8,planner,2,"Change in people (-60,000)",1,1
+R8,planner,3,Change in percent (-2.17%),1,1
