@@ -1,5 +1,3 @@
-#import os
-#os.environ["NO_PROXY"] = "localhost,127.0.0.1"
 
 import time
 import uuid
@@ -9,25 +7,39 @@ from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.store.memory import InMemoryStore
 
-from app.graph import build_graph
+from app.graph import build_graph, VERSIONS
 from app.state import Context
 
 user_id = input("User ID: ").strip() or "u123"
 context = Context(user_id=user_id)
 config = {"configurable": {"thread_id": str(uuid.uuid4())}}
 store = InMemoryStore()
+version = "hybrid"
 
 with SqliteSaver.from_conn_string("memory.db") as saver:
-    graph = build_graph(checkpointer=saver, store=store)
+    graph = build_graph(version, checkpointer=saver, store=store)
+    print(f"Using: {version}. Commands: /arch <{' | '.join(VERSIONS)}>, /new, /forget, quit")
 
     while True:
-        question = input("\nYou: ")
+        question = input(f"\n[{version}] You: ")
         if question.lower() in ("exit", "quit"):
             break
+
+        if question.startswith("/arch"):
+            parts = question.split()
+            if len(parts) == 2 and parts[1] in VERSIONS:
+                version = parts[1]
+                graph = build_graph(version, checkpointer=saver, store=store)
+                print(f"Now using: {version}")
+            else:
+                print(f"Usage: /arch {' | '.join(VERSIONS)}  (current: {version})")
+            continue
+
         if question == "/new":
             config = {"configurable": {"thread_id": str(uuid.uuid4())}}
             print("New thread.")
             continue
+
         if question == "/forget":
             store.delete(("users", user_id), "profile")
             print("Profile deleted.")

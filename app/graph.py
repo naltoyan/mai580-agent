@@ -1,94 +1,180 @@
-"""build_graph(): all the wiring lives here. You write this file."""
+"""All the wiring lives here.
+
+Stage 10: every earlier stage is a builder function that returns a compiled subgraph sharing State.
+build_graph(version) assembles one of four systems from them:
+
+    direct    load_profile -> direct LLM answer                    -> remember
+    workflow  load_profile -> fixed workflow (router, RAG, data)   -> remember
+    agent     load_profile -> ReAct agent (agent <-> tools)        -> remember
+    hybrid    load_profile -> classify_complexity -> direct | workflow | planner -> remember
+"""
+from typing import Annotated
+
 from langchain.agents import create_agent
+from langchain_core.messages import AnyMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import StateGraph, START, END
+from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langgraph.store.memory import InMemoryStore
+from typing_extensions import TypedDict
 
 from app.nodes import *
 from app.planning import planner, make_executor, replanner, should_continue
 from app.state import State, Context
+
+VERSIONS = ("direct", "workflow", "agent", "hybrid")
+
+
+class Answer(TypedDict, total=False):
+    """What a subgraph hands back to its parent: the reply (and the intent, for tracing).
+    Not a second state, just a narrower view of State. It stops internal fields such as
+    past_steps (an appending list) from being added to the parent's copy a second time."""
+    messages: Annotated[list[AnyMessage], add_messages]
+    intent: str
+
+
+# ---------------------------------------------------------------------------
+# Builders: one per stage, each returns a compiled subgraph (no checkpointer:
+# a subgraph used as a node shares its parent's checkpointer)
+# ---------------------------------------------------------------------------
+
+def build_direct_graph():
+    """Stage 2: a single LLM call, no tools."""
+    g = StateGraph(State, output_schema=Answer)
+    g.add_node("direct_answer", direct_answer)
+    g.add_edge(START, "direct_answer")
+    g.add_edge("direct_answer", END)
+    return g.compile()
+
+
+def build_rag_graph():
+    """Stage 8: retrieve policy passages, then answer only from them."""
+    g = StateGraph(State, output_schema=Answer)
+    g.add_node("retrieve", retrieve)
+    g.add_node("grounded_answer", grounded_answer)
+    g.add_edge(START, "retrieve")
+    g.add_edge("retrieve", "grounded_answer")
+    g.add_edge("grounded_answer", END)
+    return g.compile()
+
+
+def build_workflow_graph():
+    """Stage 3 router + Stage 8 RAG + a fixed data pipeline. Every path is fixed in code."""
+    g = StateGraph(State, output_schema=Answer)
+    g.add_node("classify", classify)
+    g.add_node("answer_chitchat", answer_chitchat)
+    g.add_node("answer_explain", answer_explain)
+    g.add_node("answer_clarify", answer_clarify)
+    g.add_node("answer_out_of_scope", answer_out_of_scope)
+    g.add_node("rag", build_rag_graph())          # a compiled subgraph inside a subgraph
+    g.add_node("data_pipeline", data_pipeline)
+
+    g.add_edge(START, "classify")
+    g.add_conditional_edges("classify", route_by_intent, {
+        "chitchat":     "answer_chitchat",
+        "policy":       "rag",
+        "explain":      "answer_explain",
+        "clarify":      "answer_clarify",
+        "out_of_scope": "answer_out_of_scope",
+        "lookup":       "data_pipeline",
+        "analysis":     "data_pipeline",
+        "discovery":    "data_pipeline",
+        "refine":       "data_pipeline",
+        "report":       "data_pipeline",
+    })
+    for name in ["answer_chitchat", "answer_explain", "answer_clarify",
+                 "answer_out_of_scope", "rag", "data_pipeline"]:
+        g.add_edge(name, END)
+    return g.compile()
+
+
+def build_agent_graph():
+    """Stages 4-6: the ReAct loop, agent <-> tools, until the agent stops calling tools."""
+    g = StateGraph(State, output_schema=Answer)
+    g.add_node("agent", agent)
+    g.add_node("tools", ToolNode(AGENT_TOOLS))
+    g.add_edge(START, "agent")
+    g.add_conditional_edges("agent", tools_condition)   # tool call -> tools, final answer -> END
+    g.add_edge("tools", "agent")
+    return g.compile()
+
+
+def build_planner_graph(agent_graph=None):
+    """Stage 9: plan -> execute each step with the agent -> replan, until done."""
+    agent_graph = agent_graph or build_agent_graph()
+    g = StateGraph(State, output_schema=Answer)
+    g.add_node("planner", planner)
+    g.add_node("executor", make_executor(agent_graph))
+    g.add_node("replanner", replanner)
+    g.add_edge(START, "planner")
+    g.add_edge("planner", "executor")
+    g.add_edge("executor", "replanner")
+    g.add_conditional_edges("replanner", should_continue, {"executor": "executor", "__end__": END})
+    return g.compile()
+
+
+# Older names, kept so earlier scripts (eval_planning.py, Stage 9 code) still work
+build_react_graph = build_agent_graph
 
 
 def build_pre():
     return create_agent(model, tools=AGENT_TOOLS, system_prompt=AGENT_PROMPT)
 
 
-def build_react_graph():
-    """Stage 5 agent compiled on its own: agent <-> tools, no checkpointer, no store, no memory.
-    The executor runs each plan step through this graph."""
-    g = StateGraph(State)
-    g.add_node("agent", agent)
-    g.add_node("tools", ToolNode(AGENT_TOOLS))
-    g.add_edge(START, "agent")
-    g.add_conditional_edges("agent", tools_condition)   # tool call -> tools, final answer -> END
-    g.add_edge("tools", "agent")
-    return g.compile()                                   # no checkpointer
+# ---------------------------------------------------------------------------
+# Systems: Stage 7 memory around a core, plus a checkpointer
+# ---------------------------------------------------------------------------
+
+def _compile(builder, checkpointer, store):
+    return builder.compile(checkpointer=checkpointer or InMemorySaver(),
+                           store=store or InMemoryStore())
 
 
-def build_graph(checkpointer=None, store=None):
-    builder = StateGraph(State, context_schema=Context)
+def build_single(name: str, core, checkpointer=None, store=None):
+    """load_profile -> core subgraph -> remember."""
+    b = StateGraph(State, context_schema=Context)
+    b.add_node("load_profile", load_profile)
+    b.add_node(name, core)
+    b.add_node("remember", remember)
+    b.add_edge(START, "load_profile")
+    b.add_edge("load_profile", name)
+    b.add_edge(name, "remember")
+    b.add_edge("remember", END)
+    return _compile(b, checkpointer, store)
 
-    # Stage 7: memory
-    builder.add_node("load_profile", load_profile)
-    builder.add_node("remember", remember)
 
-    # Stage 3: routing
-    builder.add_node("classify", classify)
+def build_hybrid_graph(checkpointer=None, store=None, complex_arch="planner"):
+    """Route each request to the cheapest architecture that can solve it.
+    complex_arch: "planner" (Stage 9) or "agent" (Stages 4-6) for complex requests."""
+    complex_graph = build_planner_graph() if complex_arch == "planner" else build_agent_graph()
 
-    # Stage 4-5: tool-using agent
-    builder.add_node("agent", agent)
-    builder.add_node("tools", ToolNode(AGENT_TOOLS))
+    b = StateGraph(State, context_schema=Context)
+    b.add_node("load_profile", load_profile)
+    b.add_node("classify_complexity", classify_complexity)
+    b.add_node("direct_answer", direct_answer)
+    b.add_node("workflow", build_workflow_graph())   # compiled graph used as a node
+    b.add_node(complex_arch, complex_graph)
+    b.add_node("remember", remember)
 
-    # Direct answers
-    builder.add_node("answer_chitchat", answer_chitchat)
-    builder.add_node("answer_explain", answer_explain)
-    builder.add_node("answer_clarify", answer_clarify)
-    builder.add_node("answer_out_of_scope", answer_out_of_scope)
-
-    # Stage 8: policy RAG
-    builder.add_node("retrieve", retrieve)
-    builder.add_node("grounded_answer", grounded_answer)
-
-    # Stage 9: plan and execute
-    builder.add_node("planner", planner)
-    builder.add_node("executor", make_executor(build_react_graph()))
-    builder.add_node("replanner", replanner)
-
-    builder.add_edge(START, "load_profile")
-    builder.add_edge("load_profile", "classify")
-    builder.add_conditional_edges("classify", route_by_intent, {
-        "chitchat":     "answer_chitchat",
-        "policy":       "retrieve",
-        "report":       "planner",        # planning intent -> plan-and-execute sub-flow
-        "lookup":       "agent",
-        "analysis":     "agent",
-        "discovery":    "agent",
-        "refine":       "agent",
-        "explain":      "answer_explain",
-        "clarify":      "answer_clarify",
-        "out_of_scope": "answer_out_of_scope",
+    b.add_edge(START, "load_profile")
+    b.add_edge("load_profile", "classify_complexity")
+    b.add_conditional_edges("classify_complexity", route_by_complexity, {
+        "simple":      "direct_answer",
+        "predictable": "workflow",
+        "complex":     complex_arch,
     })
+    for name in ["direct_answer", "workflow", complex_arch]:
+        b.add_edge(name, "remember")
+    b.add_edge("remember", END)
+    return _compile(b, checkpointer, store)
 
-    # Agent loop
-    builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: "remember"})
-    builder.add_edge("tools", "agent")
 
-    # Policy branch
-    builder.add_edge("retrieve", "grounded_answer")
-    builder.add_edge("grounded_answer", "remember")
-
-    # Plan-and-execute: planner -> executor -> replanner -> (executor again | remember)
-    builder.add_edge("planner", "executor")
-    builder.add_edge("executor", "replanner")
-    builder.add_conditional_edges("replanner", should_continue,
-                                  {"executor": "executor", "__end__": "remember"})
-
-    for name in ["answer_chitchat", "answer_explain", "answer_clarify", "answer_out_of_scope"]:
-        builder.add_edge(name, "remember")
-    builder.add_edge("remember", END)
-
-    return builder.compile(
-        checkpointer=checkpointer or InMemorySaver(),
-        store=store or InMemoryStore(),
-    )
+def build_graph(version: str = "hybrid", checkpointer=None, store=None, complex_arch="planner"):
+    """Build one of the four systems: direct, workflow, agent, hybrid."""
+    if version == "hybrid":
+        return build_hybrid_graph(checkpointer, store, complex_arch)
+    cores = {"direct": build_direct_graph, "workflow": build_workflow_graph, "agent": build_agent_graph}
+    if version not in cores:
+        raise ValueError(f"version must be one of {VERSIONS}, got {version!r}")
+    return build_single(version, cores[version](), checkpointer, store)

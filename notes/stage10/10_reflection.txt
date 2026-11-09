@@ -1,0 +1,12 @@
+1. Where did the hybrid perform worse than a single architecture, and why?
+The hybrid scored 23/30, compared to 25/30 for agent-only, mainly because of incorrect routing.
+- Four complex requests were sent to the workflow, which could only retrieve one indicator, resulting in incomplete or incorrect answers.
+- Two policy questions were sent to the direct LLM, which had no access to policy documents.
+- The planner hybrid performed even worse (1/10 on complex requests), skipping steps and inventing policy information.
+Hybrid performance depends heavily on routing accuracy (80% in the experimental tests) and the reliability of each architecture.
+
+2. What is the cost of routing requests incorrectly?
+Routing to a simpler architecture risks losing correctness, while routing to a more complex one increases cost without guaranteeing better results.
+- Routing downwards (to a simpler architecture): Cheaper but risks incorrect answers. All 6 such misroutes failed.
+- Routing upwards (to a more complex architecture): Costs 1.5–2× more and may introduce errors or policy violations.
+- Routing to the planner: Costs about 1.8× more than agent-only while producing fewer correct answers.

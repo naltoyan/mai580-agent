@@ -14,6 +14,7 @@ class State(TypedDict, total=False):
     retrieved_docs: list[dict]   # Stage 8: policy sections from retrieve
     plan: list[str]                                     # Stage 9
     past_steps: Annotated[list[tuple[str, str]], operator.add]   # Stage 9
+    complexity: str    # stage 10
 
 
 # Stage 7
