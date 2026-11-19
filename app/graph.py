@@ -1,5 +1,6 @@
 """All the wiring lives here.
 
+Stage 11: the agent asks a human before running any tool in WRITE_TOOLS.
 Stage 10: every earlier stage is a builder function that returns a compiled subgraph sharing State.
 build_graph(version) assembles one of four systems from them:
 
@@ -15,7 +16,7 @@ from langchain_core.messages import AnyMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
-from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.prebuilt import ToolNode
 from langgraph.store.memory import InMemoryStore
 from typing_extensions import TypedDict
 
@@ -90,12 +91,15 @@ def build_workflow_graph():
 
 
 def build_agent_graph():
-    """Stages 4-6: the ReAct loop, agent <-> tools, until the agent stops calling tools."""
+    """Stages 4-6 + 11: the ReAct loop, with a human approval step before any write tool."""
     g = StateGraph(State, output_schema=Answer)
     g.add_node("agent", agent)
     g.add_node("tools", ToolNode(AGENT_TOOLS))
+    # approval returns Command(goto=...), so its edges are declared here for the diagram
+    g.add_node("approval", approval, destinations=("tools", "agent"))
     g.add_edge(START, "agent")
-    g.add_conditional_edges("agent", tools_condition)   # tool call -> tools, final answer -> END
+    g.add_conditional_edges("agent", route_after_agent,      # was: tools_condition
+                            {"tools": "tools", "approval": "approval", END: END})
     g.add_edge("tools", "agent")
     return g.compile()
 

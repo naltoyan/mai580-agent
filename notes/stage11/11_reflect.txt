@@ -1,0 +1,8 @@
+1. Why must the node be safe to re-run?
+LangGraph restarts the entire node after an interruption, including after a program restart. This means code before `interrupt()` may execute multiple times, causing duplicate actions or actions before approval. Therefore, the approval node only prepares the request, while actions that change data run afterward in the `tools` node.
+
+2. Which tools need approval, and who decides?
+`publish_report` and `export_table` require approval because they create external files. Read-only tools run without approval, while `generate_chart` is treated as safe because it only creates a local PNG. The developer defines this list in `WRITE_TOOLS`, not the agent. A safer approach is to explicitly list safe tools and require approval for everything else.
+
+3. What happens after a rejection?
+The approval node sends a rejection message and reason back to the agent without executing the tools. The agent informs the user, avoids retrying, and may suggest alternatives. All 7 rejection tests correctly prevented writes. The prompt was also improved to ensure the agent explains the rejection reason and avoids repeated approval requests.

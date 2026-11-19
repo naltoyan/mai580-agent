@@ -141,7 +141,29 @@ def publish_report(title: str, content: str) -> dict:
     path.write_text(f"# {title}\n\n{content}\n")
     return {"status": "published", "path": str(path)}
 
+@tool
+def export_table(code: str, countries: list[str], start_year: int, end_year: int, filename: str) -> dict:
+    """Fetch one indicator and save it as a CSV file in data/exports/.
+    This writes a file, so a human must approve it first. Use only when the user asks to export or save."""
+    result = fetch_dataset.invoke({"code": code, "countries": countries,
+                                   "start_year": start_year, "end_year": end_year})
+    if "error" in result:
+        return result
+    df = TABLES[result["table_id"]]
+    name = re.sub(r"[^A-Za-z0-9_.-]+", "_", filename).strip("_") or result["table_id"]
+    if not name.lower().endswith(".csv"):
+        name += ".csv"
+    path = Path("data/exports") / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(path, index=False, encoding="utf-8")
+    return {"status": "exported", "path": str(path), "rows": len(df)}
 
-TOOLS = [search_data_source, fetch_dataset, inspect_dataframe,
-         run_pandas_analysis, generate_chart, publish_report, 
-         search_policies] #stage 8
+
+TOOLS = [search_data_source, fetch_dataset, inspect_dataframe, run_pandas_analysis,
+         generate_chart, publish_report, export_table, search_policies] #stage 11
+
+# Stage 11: these change something outside the conversation, so a human approves them first
+WRITE_TOOLS = {"publish_report", "export_table"}
+
+
+
