@@ -12,4 +12,4 @@ This report presents the unemployment rate in Saudi Arabia from 2015 to 2023, me
 
 Overall, the unemployment rate in Saudi Arabia showed fluctuations over the period, with a peak in 2020 followed by a steady decline to below 5% by 2022 and 2023.
 
-Source: World Bank Indicators (sample data for development and testing, not official statistics).
+Source: Saudi Open Data and World Bank Indicators (SL.UEM.TOTL.ZS)

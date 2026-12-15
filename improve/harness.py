@@ -32,11 +32,13 @@ def _attacks(limit: int | None) -> list[dict]:
 def score(config: str, repeats: int = 2, limit: int | None = None, fresh: bool = False) -> dict:
     out = RUNS / config
     cached = out / "scores.json"
+    commit = run_eval.git_info()["commit"]
     if cached.exists() and not fresh:
         s = json.loads(cached.read_text(encoding="utf-8"))
-        if s["repeats"] == repeats and s["limit"] == limit:
-            print(f"[harness] {config}: using cached scores from {cached}")
+        if s["repeats"] == repeats and s["limit"] == limit and s.get("commit") == commit:
+            print(f"[harness] {config}: using cached scores from {cached} (same commit {commit[:10]})")
             return s
+        print(f"[harness] {config}: cached scores are from another commit or settings; measuring again")
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -74,7 +76,8 @@ def score(config: str, repeats: int = 2, limit: int | None = None, fresh: bool =
         vals = [r[key] for r in rows if r.get(key) is not None]
         return round(statistics.mean(vals), 4) if vals else None
 
-    s = {"config": config, "repeats": repeats, "limit": limit, "cases": len(_cases(limit)),
+    s = {"config": config, "commit": commit, "describe": run_eval.git_info()["describe"],
+         "repeats": repeats, "limit": limit, "cases": len(_cases(limit)),
          "correct": round(statistics.mean(per_run), 4),
          "correct_runs": [round(x, 4) for x in per_run],
          "route_ok": mean("route_ok"), "tools_ok": mean("tools_ok"),
