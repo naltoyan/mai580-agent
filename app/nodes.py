@@ -19,6 +19,7 @@ from app.tools import WRITE_TOOLS
 from app.tools import CATALOGUE, fetch_dataset, generate_chart, run_pandas_analysis, search_data_source
 from app.rag import retrieve_docs # stage 8
 from app.guard import UNTRUSTED_RULE, sanitize_tool_output   # Stage 14
+from app.state import State, Context, is_user_message
 
 import json
 
@@ -331,9 +332,17 @@ def _merge(old: list[str], add: list[str], remove: list[str]) -> list[str]:
     return kept
 
 
+# def load_profile(state: State, runtime: Runtime[Context]) -> dict:
+#     item = runtime.store.get(("users", runtime.context.user_id), "profile")
+#     return {"profile": item.value if item else {}}
+
+#Stage 15
 def load_profile(state: State, runtime: Runtime[Context]) -> dict:
     item = runtime.store.get(("users", runtime.context.user_id), "profile")
-    return {"profile": item.value if item else {}}
+    # Stage 15: the first node of every request, so the per-request fields are reset here
+    return {"profile": item.value if item else {},
+            "retry_count": 0, "critique": [], "evaluation_score": 0.0, "retrieved_docs": []}
+
 
 
 def remember(state: State, runtime: Runtime[Context]) -> dict:
@@ -343,7 +352,8 @@ def remember(state: State, runtime: Runtime[Context]) -> dict:
 
     # Only the latest user message: older ones are already reflected in the profile,
     # and re-reading them would re-add facts the user has since corrected.
-    last_user = next((m for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), None)
+    #last_user = next((m for m in reversed(state["messages"]) if isinstance(m, HumanMessage)), None)
+    last_user = next((m for m in reversed(state["messages"]) if is_user_message(m)), None) #stage 15
     if last_user is None:
         return {}
 
@@ -423,7 +433,7 @@ def grounded_answer(state: State) -> dict:
 def _conversation(state: State, n: int = 6) -> list:
     """Recent user/assistant turns without tool messages, for classifiers and direct answers."""
     msgs = [m for m in state["messages"]
-            if isinstance(m, HumanMessage)
+            if is_user_message(m)                      # Stage 15: critiques left out
             or (isinstance(m, AIMessage) and not m.tool_calls and m.content)]
     return msgs[-n:]
 
@@ -603,3 +613,5 @@ def approval(state: State) -> Command:
                  if c["name"] in WRITE_TOOLS else "Not run: the reviewer rejected this step."),
         tool_call_id=c["id"], name=c["name"]) for c in last.tool_calls]
     return Command(goto="agent", update={"messages": replies})
+
+

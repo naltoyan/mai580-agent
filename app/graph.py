@@ -25,6 +25,7 @@ from app.planning import planner, make_executor, replanner, should_continue
 from app.state import State, Context
 from app.guard import (input_guard, route_after_input_guard, tool_authorization,
                        route_after_authorization, mark_untrusted, output_guard)   # Stage 14
+from app.reflection import validate, route_after_validate, add_critique, abstain   # Stage 15
 
 VERSIONS = ("direct", "workflow", "agent", "hybrid")
 
@@ -142,8 +143,21 @@ def _compile(builder, checkpointer, store):
                            store=store or InMemoryStore())
 
 
+def add_reflection(b, core_name: str) -> None:
+    """Stage 15: core's final answer -> validate -> output_guard, or back to core with a critique,
+    or abstain. Used for the agent (and planner), the parts that can fix an answer with tools."""
+    b.add_node("validate", validate)
+    b.add_node("add_critique", add_critique)
+    b.add_node("abstain", abstain)
+    b.add_edge(core_name, "validate")
+    b.add_conditional_edges("validate", route_after_validate, {
+        "respond": "output_guard", "add_critique": "add_critique", "abstain": "abstain"})
+    b.add_edge("add_critique", core_name)
+    b.add_edge("abstain", "output_guard")
+
+
 def build_single(name: str, core, checkpointer=None, store=None):
-    """load_profile -> core subgraph -> remember."""
+    """input_guard -> load_profile -> core subgraph [-> validate] -> output_guard -> remember."""
     b = StateGraph(State, context_schema=Context)
     b.add_node("input_guard", input_guard)
     b.add_node("load_profile", load_profile)
@@ -153,7 +167,10 @@ def build_single(name: str, core, checkpointer=None, store=None):
     b.add_edge(START, "input_guard")
     b.add_conditional_edges("input_guard", route_after_input_guard, {"blocked": END, "ok": "load_profile"})
     b.add_edge("load_profile", name)
-    b.add_edge(name, "output_guard")
+    if name == "agent":                     # Stage 15: only the agent can use tools to fix an answer
+        add_reflection(b, name)
+    else:
+        b.add_edge(name, "output_guard")
     b.add_edge("output_guard", "remember")
     b.add_edge("remember", END)
     return _compile(b, checkpointer, store)
@@ -183,8 +200,9 @@ def build_hybrid_graph(checkpointer=None, store=None, complex_arch="planner"):
         "predictable": "workflow",
         "complex":     complex_arch,
     })
-    for name in ["direct_answer", "workflow", complex_arch]:
+    for name in ["direct_answer", "workflow"]:
         b.add_edge(name, "output_guard")
+    add_reflection(b, complex_arch)                     # Stage 15: agent -> validate -> output_guard
     b.add_edge("output_guard", "remember")
     b.add_edge("remember", END)
     return _compile(b, checkpointer, store)

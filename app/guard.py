@@ -13,6 +13,7 @@ from langgraph.runtime import Runtime
 from pydantic import BaseModel, ValidationError
 
 from app.llm import model
+from app.state import is_user_message
 from app.tools import TOOLS, WRITE_TOOLS
 
 # ---------------------------------------------------------------------------
@@ -121,10 +122,11 @@ def route_after_input_guard(state) -> str:
 # ---------------------------------------------------------------------------
 
 def _calls_this_request(messages) -> int:
-    """Tool calls since the user's latest message, including the batch being checked."""
+    """Tool calls since the user's latest message, including the batch being checked.
+    A Stage 15 critique is not the user, so retries share the same budget."""
     n = 0
     for m in reversed(messages):
-        if isinstance(m, HumanMessage):
+        if is_user_message(m):
             break
         if isinstance(m, AIMessage):
             n += len(m.tool_calls or [])

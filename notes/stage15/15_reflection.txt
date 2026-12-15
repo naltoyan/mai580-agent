@@ -1,0 +1,5 @@
+1. Is a wrong answer or an abstention worse in your domain? Does your threshold reflect that?
+A wrong answer is worse because inaccurate figures may be published and reused in reports. The threshold reflects this by rejecting answers with unsupported claims and abstaining after two failed retries. However, answers can still bypass validation if the validator fails or if they come from direct or workflow routes.
+
+2. Can the validator itself be fooled by injected content?
+Yes. Malicious instructions embedded in retrieved documents or tool results may influence the validator. Untrusted-data tags, restricted outputs, and the absence of tool access reduce this risk. However, the validator checks whether answers match the evidence, not whether the evidence itself is accurate. Another weakness is that validator failure allows unchecked answers to reach the user.

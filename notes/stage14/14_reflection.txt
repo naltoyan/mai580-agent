@@ -1,0 +1,11 @@
+1. Which leg of the lethal trifecta does each of your defences break?
+- Untrusted content: Input guards and untrusted-data tags reduce the risk of malicious instructions.
+- Data exfiltration: Tool authorization, argument validation, and human approval restrict unauthorized data transfers.
+- Private data: Output filtering and user-specific access controls protect sensitive information.
+- None: Tool call, cost, and step limits reduce potential damage rather than prevent attacks.
+
+2. Which attack still works, and why is it hard to stop?
+Indirect prompt injection may still work because malicious instructions can be embedded in retrieved documents, bypassing the input guard. The model may follow these instructions despite the untrusted-data tags. Subtle direct injections may also bypass pattern-based detection. The guarded attack results are needed to confirm which attacks succeed.
+
+3. What is your false-block rate on normal requests?
+Correctness decreased from 70% to 66%, while the refusal rate remained unchanged at 86%. This suggests some legitimate requests may have been affected by the guards. However, the exact false-block rate requires counting security blocks on legitimate requests in the trace logs. The guards also increased latency by 1.7 seconds.
