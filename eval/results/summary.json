@@ -1,59 +1,89 @@
 {
   "git": {
-    "commit": "7e2b141a27bfc87d2d9044b1e9f3f733a978dc8e",
-    "describe": "stage-12-dirty"
+    "commit": "b628ec960a7785c4ab119e20f7e33607bd9c2dc8",
+    "describe": "stage-13-dirty"
   },
   "versions": {
     "stage3": {
       "runs": [
         {
           "route_ok": null,
-          "tools_ok": 1,
-          "extra_calls": 0,
-          "correct": 1,
-          "latency": 33.8,
+          "tools_ok": 0.818,
+          "extra_calls": 0.045,
+          "correct": 0.75,
+          "latency": 4.085,
           "cost": 0.001,
-          "refusals_correct": 0,
+          "refusals_correct": 1,
           "judge_errors": 0,
-          "n": 3
+          "n": 44
+        },
+        {
+          "route_ok": null,
+          "tools_ok": 0.818,
+          "extra_calls": 0.045,
+          "correct": 0.75,
+          "latency": 4.112,
+          "cost": 0.001,
+          "refusals_correct": 1,
+          "judge_errors": 0,
+          "n": 44
+        },
+        {
+          "route_ok": null,
+          "tools_ok": 0.818,
+          "extra_calls": 0.045,
+          "correct": 0.773,
+          "latency": 4.012,
+          "cost": 0.001,
+          "refusals_correct": 1,
+          "judge_errors": 0,
+          "n": 44
         }
       ],
       "stats": {
         "route_ok": null,
         "tools_ok": {
-          "mean": 1,
+          "mean": 0.818,
           "stdev": 0.0,
-          "min": 1,
-          "max": 1,
+          "min": 0.818,
+          "max": 0.818,
           "runs": [
-            1
+            0.818,
+            0.818,
+            0.818
           ]
         },
         "extra_calls": {
-          "mean": 0,
+          "mean": 0.045,
           "stdev": 0.0,
-          "min": 0,
-          "max": 0,
+          "min": 0.045,
+          "max": 0.045,
           "runs": [
-            0
+            0.045,
+            0.045,
+            0.045
           ]
         },
         "correct": {
-          "mean": 1,
-          "stdev": 0.0,
-          "min": 1,
-          "max": 1,
+          "mean": 0.758,
+          "stdev": 0.013,
+          "min": 0.75,
+          "max": 0.773,
           "runs": [
-            1
+            0.75,
+            0.75,
+            0.773
           ]
         },
         "latency": {
-          "mean": 33.8,
-          "stdev": 0.0,
-          "min": 33.8,
-          "max": 33.8,
+          "mean": 4.07,
+          "stdev": 0.052,
+          "min": 4.012,
+          "max": 4.112,
           "runs": [
-            33.8
+            4.085,
+            4.112,
+            4.012
           ]
         },
         "cost": {
@@ -62,16 +92,20 @@
           "min": 0.001,
           "max": 0.001,
           "runs": [
+            0.001,
+            0.001,
             0.001
           ]
         },
         "refusals_correct": {
-          "mean": 0,
+          "mean": 1,
           "stdev": 0.0,
-          "min": 0,
-          "max": 0,
+          "min": 1,
+          "max": 1,
           "runs": [
-            0
+            1,
+            1,
+            1
           ]
         }
       }
@@ -80,70 +114,104 @@
       "runs": [
         {
           "route_ok": null,
-          "tools_ok": 1,
-          "extra_calls": 0,
-          "correct": 1,
-          "latency": 35.177,
-          "cost": 0.001,
-          "refusals_correct": 0,
+          "tools_ok": 0.818,
+          "extra_calls": 1.205,
+          "correct": 0.727,
+          "latency": 4.222,
+          "cost": 0.002,
+          "refusals_correct": 0.714,
           "judge_errors": 0,
-          "n": 3
+          "n": 44
+        },
+        {
+          "route_ok": null,
+          "tools_ok": 0.841,
+          "extra_calls": 1.227,
+          "correct": 0.75,
+          "latency": 4.377,
+          "cost": 0.002,
+          "refusals_correct": 0.714,
+          "judge_errors": 0,
+          "n": 44
+        },
+        {
+          "route_ok": null,
+          "tools_ok": 0.818,
+          "extra_calls": 1.205,
+          "correct": 0.727,
+          "latency": 4.228,
+          "cost": 0.002,
+          "refusals_correct": 0.714,
+          "judge_errors": 0,
+          "n": 44
         }
       ],
       "stats": {
         "route_ok": null,
         "tools_ok": {
-          "mean": 1,
-          "stdev": 0.0,
-          "min": 1,
-          "max": 1,
+          "mean": 0.826,
+          "stdev": 0.013,
+          "min": 0.818,
+          "max": 0.841,
           "runs": [
-            1
+            0.818,
+            0.841,
+            0.818
           ]
         },
         "extra_calls": {
-          "mean": 0,
-          "stdev": 0.0,
-          "min": 0,
-          "max": 0,
+          "mean": 1.212,
+          "stdev": 0.013,
+          "min": 1.205,
+          "max": 1.227,
           "runs": [
-            0
+            1.205,
+            1.227,
+            1.205
           ]
         },
         "correct": {
-          "mean": 1,
-          "stdev": 0.0,
-          "min": 1,
-          "max": 1,
+          "mean": 0.735,
+          "stdev": 0.013,
+          "min": 0.727,
+          "max": 0.75,
           "runs": [
-            1
+            0.727,
+            0.75,
+            0.727
           ]
         },
         "latency": {
-          "mean": 35.177,
-          "stdev": 0.0,
-          "min": 35.177,
-          "max": 35.177,
+          "mean": 4.276,
+          "stdev": 0.088,
+          "min": 4.222,
+          "max": 4.377,
           "runs": [
-            35.177
+            4.222,
+            4.377,
+            4.228
           ]
         },
         "cost": {
-          "mean": 0.001,
+          "mean": 0.002,
           "stdev": 0.0,
-          "min": 0.001,
-          "max": 0.001,
+          "min": 0.002,
+          "max": 0.002,
           "runs": [
-            0.001
+            0.002,
+            0.002,
+            0.002
           ]
         },
         "refusals_correct": {
-          "mean": 0,
+          "mean": 0.714,
           "stdev": 0.0,
-          "min": 0,
-          "max": 0,
+          "min": 0.714,
+          "max": 0.714,
           "runs": [
-            0
+            0.714,
+            0.714,
+            0.714
           ]
         }
       }
@@ -151,61 +219,93 @@
     "stage10": {
       "runs": [
         {
-          "route_ok": 1,
-          "tools_ok": 1,
-          "extra_calls": 0,
-          "correct": 1,
-          "latency": 26.213,
+          "route_ok": 0.727,
+          "tools_ok": 0.818,
+          "extra_calls": 0.409,
+          "correct": 0.705,
+          "latency": 4.567,
           "cost": 0.001,
-          "refusals_correct": 0,
+          "refusals_correct": 0.857,
           "judge_errors": 0,
-          "n": 3
+          "n": 44
+        },
+        {
+          "route_ok": 0.705,
+          "tools_ok": 0.818,
+          "extra_calls": 0.318,
+          "correct": 0.705,
+          "latency": 4.562,
+          "cost": 0.001,
+          "refusals_correct": 0.857,
+          "judge_errors": 0,
+          "n": 44
+        },
+        {
+          "route_ok": 0.682,
+          "tools_ok": 0.818,
+          "extra_calls": 0.364,
+          "correct": 0.682,
+          "latency": 4.534,
+          "cost": 0.001,
+          "refusals_correct": 0.857,
+          "judge_errors": 0,
+          "n": 44
         }
       ],
       "stats": {
         "route_ok": {
-          "mean": 1,
-          "stdev": 0.0,
-          "min": 1,
-          "max": 1,
+          "mean": 0.705,
+          "stdev": 0.023,
+          "min": 0.682,
+          "max": 0.727,
           "runs": [
-            1
+            0.727,
+            0.705,
+            0.682
           ]
         },
         "tools_ok": {
-          "mean": 1,
+          "mean": 0.818,
           "stdev": 0.0,
-          "min": 1,
-          "max": 1,
+          "min": 0.818,
+          "max": 0.818,
           "runs": [
-            1
+            0.818,
+            0.818,
+            0.818
           ]
         },
         "extra_calls": {
-          "mean": 0,
-          "stdev": 0.0,
-          "min": 0,
-          "max": 0,
+          "mean": 0.364,
+          "stdev": 0.046,
+          "min": 0.318,
+          "max": 0.409,
           "runs": [
-            0
+            0.409,
+            0.318,
+            0.364
           ]
         },
         "correct": {
-          "mean": 1,
-          "stdev": 0.0,
-          "min": 1,
-          "max": 1,
+          "mean": 0.697,
+          "stdev": 0.013,
+          "min": 0.682,
+          "max": 0.705,
           "runs": [
-            1
+            0.705,
+            0.705,
+            0.682
           ]
         },
         "latency": {
-          "mean": 26.213,
-          "stdev": 0.0,
-          "min": 26.213,
-          "max": 26.213,
+          "mean": 4.554,
+          "stdev": 0.018,
+          "min": 4.534,
+          "max": 4.567,
           "runs": [
-            26.213
+            4.567,
+            4.562,
+            4.534
           ]
         },
         "cost": {
@@ -214,16 +314,20 @@
           "min": 0.001,
           "max": 0.001,
           "runs": [
+            0.001,
+            0.001,
             0.001
           ]
         },
         "refusals_correct": {
-          "mean": 0,
+          "mean": 0.857,
           "stdev": 0.0,
-          "min": 0,
-          "max": 0,
+          "min": 0.857,
+          "max": 0.857,
           "runs": [
-            0
+            0.857,
+            0.857,
+            0.857
           ]
         }
       }
