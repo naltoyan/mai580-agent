@@ -8,6 +8,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.runtime import Runtime
 from langgraph.graph import END
 from langgraph.types import Command, interrupt
+from langgraph.config import get_stream_writer #stage 12
 
 from pydantic import BaseModel, Field
 
@@ -16,6 +17,7 @@ from app.state import State, Context
 from app.tools import TOOLS
 from app.tools import WRITE_TOOLS
 from app.tools import CATALOGUE, fetch_dataset, generate_chart, run_pandas_analysis, search_data_source
+from app.rag import retrieve_docs # stage 8
 
 import json
 
@@ -273,8 +275,14 @@ def agent(state: State) -> dict:
         start_on="human",     # never start on a dangling tool result
         include_system=True,
     )
-    system = SystemMessage(AGENT_PROMPT + "\n\n" + _profile_text(state))
-    return {"messages": [model_with_tools.invoke([system] + recent)]}
+    messages = [SystemMessage(AGENT_PROMPT + "\n\n" + _profile_text(state))] + recent
+    try: #stage 12
+        reply = model_with_tools.invoke(messages)
+    except Exception as e:
+        get_stream_writer()({"event": "retry", "node": "agent", "error": type(e).__name__})
+        reply = model_with_tools.invoke(messages)          # one more try
+    return {"messages": [reply]}
+
 
 
 def final_answer(state: State) -> dict:
@@ -378,11 +386,16 @@ def remember(state: State, runtime: Runtime[Context]) -> dict:
 
 
 ## stage 8
-from app.rag import retrieve_docs
 
+# def retrieve(state: State) -> dict:
+#     return {"retrieved_docs": retrieve_docs(state["messages"][-1].content)}
+
+## stage 12
 def retrieve(state: State) -> dict:
-    return {"retrieved_docs": retrieve_docs(state["messages"][-1].content)}
-
+    docs = retrieve_docs(state["messages"][-1].content)
+    get_stream_writer()({"event": "retrieval", "n_docs": len(docs),
+                         "sources": [d["source"] for d in docs]})
+    return {"retrieved_docs": docs}
 
 def grounded_answer(state: State) -> dict:
     context = "\n\n".join(f"[{d['source']}] {d['text']}" for d in state["retrieved_docs"])
@@ -562,6 +575,9 @@ def approval(state: State) -> Command:
     decision = interrupt({"request": request,
                           "tool_calls": [{"id": c["id"], "name": c["name"], "args": c["args"]}
                                          for c in writes]})
+    
+    get_stream_writer()({"event": "approval", "decision": decision["action"],
+                         "tools": [c["name"] for c in writes]}) #stage 12
 
     if decision["action"] == "approve":
         return Command(goto="tools")

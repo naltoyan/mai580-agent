@@ -1,0 +1,8 @@
+1. Which three numbers would you put on a production dashboard for this agent?
+- p95 latency: Measures response times for slower requests and reflects user experience.
+- Mean cost per request (by route): Monitors whether the hybrid architecture remains cost-effective.
+- Unsupported-answer rate: Measures how often answers are generated without the required tool calls or retrieval. This is important because an agent can report zero errors while still producing incorrect information.
+Together, these metrics show whether the agent is fast, affordable, and reliable.
+
+2. What must never be written to a trace log?
+Trace logs must never contain secrets (API keys, passwords, or credentials), personal data (national IDs, phone numbers, or salaries), or raw prompt-injection payloads. Sensitive information must be removed before logging, not afterward. Security events should record only the violated rule and content type, not the actual blocked content.

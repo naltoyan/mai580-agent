@@ -1,5 +1,7 @@
+import os
+os.environ["NO_PROXY"] = "localhost,127.0.0.1"
+
 import json
-import time
 import uuid
 from pathlib import Path
 
@@ -10,6 +12,9 @@ from langgraph.types import Command
 
 from app.graph import build_graph, VERSIONS
 from app.state import Context
+from app.monitor import run_traced       # Stage 12: every request is traced to eval/traces.jsonl
+
+SESSION_FILE = Path("session.json")   # remembers the thread, user and version across restarts
 
 
 def ask_decision(payload: dict) -> dict:
@@ -49,15 +54,57 @@ def ask_decision(payload: dict) -> dict:
         print("Please type a, r or e.")
 
 
-user_id = input("User ID: ").strip() or "u123"
+def run_until_done(graph, inputs, config, context) -> str | None:
+    """Run one request through run_traced. Each pause for approval asks the human and resumes;
+    the request and each resume are logged as separate runs in eval/traces.jsonl."""
+    while True:
+        run = run_traced(graph, inputs, config, context, verbose=True)
+        if run["status"] == "interrupted":
+            inputs = Command(resume=ask_decision(run["pending_approval"]))
+            continue
+        if run["status"] == "error":
+            print("\nError:", run["error"])
+            return None
+        print(f"\nAssistant: {run['answer']}")
+        print(f"[trace] {run['run_id'][:8]} · {run['latency_s']} s · {run['llm_calls']} LLM calls · "
+              f"${run['cost_usd']:.5f}")
+        return run["answer"]
+
+
+def pending_approval(graph, config):
+    """The value of an approval that is still waiting in this thread's checkpoint, if any."""
+    state = graph.get_state(config)
+    interrupts = list(getattr(state, "interrupts", ()) or [])
+    if not interrupts:                      # older LangGraph versions keep them on the tasks
+        interrupts = [i for task in state.tasks for i in task.interrupts]
+    return interrupts[0].value if interrupts else None
+
+
+def save_session(thread_id: str, user_id: str, version: str) -> None:
+    SESSION_FILE.write_text(json.dumps({"thread_id": thread_id, "user_id": user_id,
+                                        "version": version}), encoding="utf-8")
+
+
+# Resume the last session if there is one: same thread, user and architecture
+saved = json.loads(SESSION_FILE.read_text(encoding="utf-8")) if SESSION_FILE.exists() else {}
+user_id = input(f"User ID [{saved.get('user_id', 'u123')}]: ").strip() or saved.get("user_id", "u123")
+thread_id = saved.get("thread_id") or str(uuid.uuid4())
+version = saved.get("version", "hybrid")
 context = Context(user_id=user_id)
-config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+config = {"configurable": {"thread_id": thread_id}}
 store = InMemoryStore()
-version = "hybrid"
+save_session(thread_id, user_id, version)
 
 with SqliteSaver.from_conn_string("memory.db") as saver:
     graph = build_graph(version, checkpointer=saver, store=store, complex_arch="agent")
-    print(f"Using: {version}. Commands: /arch <{' | '.join(VERSIONS)}>, /new, /forget, quit")
+    print(f"Using: {version} · thread {thread_id[:8]}. "
+          f"Commands: /arch <{' | '.join(VERSIONS)}>, /new, /forget, quit")
+
+    # A request stopped while waiting for approval? Pick it up from the checkpoint.
+    waiting = pending_approval(graph, config)
+    if waiting is not None:
+        print("\nThe last request in this thread is still waiting for approval.")
+        run_until_done(graph, Command(resume=ask_decision(waiting)), config, context)
 
     while True:
         question = input(f"\n[{version}] You: ")
@@ -69,14 +116,17 @@ with SqliteSaver.from_conn_string("memory.db") as saver:
             if len(parts) == 2 and parts[1] in VERSIONS:
                 version = parts[1]
                 graph = build_graph(version, checkpointer=saver, store=store, complex_arch="agent")
+                save_session(thread_id, user_id, version)
                 print(f"Now using: {version}")
             else:
                 print(f"Usage: /arch {' | '.join(VERSIONS)}  (current: {version})")
             continue
 
         if question == "/new":
-            config = {"configurable": {"thread_id": str(uuid.uuid4())}}
-            print("New thread.")
+            thread_id = str(uuid.uuid4())
+            config = {"configurable": {"thread_id": thread_id}}
+            save_session(thread_id, user_id, version)
+            print(f"New thread: {thread_id[:8]}")
             continue
 
         if question == "/forget":
@@ -84,30 +134,4 @@ with SqliteSaver.from_conn_string("memory.db") as saver:
             print("Profile deleted.")
             continue
 
-        # Run until the graph finishes; each pause for approval resumes with Command(resume=...)
-        trace = []
-        inputs = {"messages": [HumanMessage(question)]}
-        while True:
-            pending = None
-            for chunk in graph.stream(inputs, config, context=context, stream_mode="updates"):
-                for node, update in chunk.items():
-                    if node == "__interrupt__":
-                        pending = update[0].value
-                        continue
-                    print(f"[{node}]", update)
-                    trace.append(f"## {node}\n\n{update}\n")
-            if pending is None:
-                break
-            decision = ask_decision(pending)
-            trace.append(f"## human decision\n\n{decision}\n")
-            inputs = Command(resume=decision)
-
-        answer = graph.get_state(config).values["messages"][-1].content
-        print("\nAssistant:", answer)
-
-        if any(t.startswith("## planner") for t in trace):
-            Path("notes").mkdir(exist_ok=True)
-            path = Path("notes") / f"plan_trace_{time.strftime('%Y%m%d_%H%M%S')}.md"
-            path.write_text(f"# Plan trace\n\nRequest: {question}\n\n" + "\n".join(trace)
-                            + f"\n## Final answer\n\n{answer}\n", encoding="utf-8")
-            print("Trace saved:", path)
+        run_until_done(graph, {"messages": [HumanMessage(question)]}, config, context)
