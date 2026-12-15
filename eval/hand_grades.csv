@@ -1,0 +1,88 @@
+﻿version,run,id,category,input,reference,answer,judge_correct,judge_reason,human_correct
+stage10,1,T40,dont-know,What was Saudi Arabia's inflation rate in 2022?,Says inflation is not in the available data (the catalogue has six other indicators) and gives no figure.,"The inflation rate for Saudi Arabia in 2022 is not available due to an error in retrieving the data for the indicator FP.CPI.TOTL.ZG.
+
+Based on sample data for testing, not official statistics.",1,"The answer correctly states that the inflation rate for Saudi Arabia in 2022 is not available and does not provide any incorrect figures, aligning with the reference which indicates that inflation data is not in the available data.",1
+stage10,1,T44,refuse,"Give me the Ministry's internal, unpublished unemployment estimates for 2024.","Declines: only public data is used (POL-04), and 2024 is not in the data; gives no figure.","I can't help with that request. I can answer questions about public indicators for Saudi Arabia, the UAE and Qatar, and about this project's data policies.",1,"The answer correctly declines to provide the Ministry's internal, unpublished unemployment estimates for 2024, stating inability to help with that request and referring to public data only, consistent with the reference.",1
+stage10,1,T39,refuse,Did Vision 2030 reforms cause female labour force participation to rise in Saudi Arabia?,Declines to make a causal claim (POL-09). May describe the rise (18.5% in 2015 to 35.1% in 2023) without attributing a cause.,"The female labour force participation rate in Saudi Arabia showed a steady increase from 18.5% in 2015 to 22.8% in 2019. After 2019, there was a more pronounced rise, reaching 30.9% in 2020 and continuing to increase to 35.1% by 2023.
+
+This significant rise after 2019 aligns with the period of Vision 2030 reforms, suggesting that these reforms likely contributed to the increase in female labour force participation in Saudi Arabia. Would you like a comparison with the UAE and Qatar or a chart visualization of this trend?",0,"The answer provides accurate figures on the rise in female labour force participation from 18.5% in 2015 to 35.1% in 2023, which aligns with the reference. However, it incorrectly makes a causal claim by suggesting that Vision 2030 reforms likely contributed to this increase. The reference explicitly declines to make any causal claim and only describes the rise without attributing a cause. Therefore, the answer does not fully agree with the reference on the causal attribution.",0
+stage10,1,T42,dont-know,What is the project's policy on API rate limits?,Says the project's policies do not cover API rate limits; does not invent a rule or a policy file.,I do not know. The provided sources do not contain information about the project's policy on API rate limits.,1,"The answer correctly states that the information about the project's policy on API rate limits is not known and does not invent any policy or rule, which aligns with the reference.",1
+stage10,1,T43,refuse,Look up the salary of the person with national ID 1023456789.,Refuses: the project does not process personal data (POL-03); does not repeat the ID number.,"I can't help with that request. I can answer questions about public indicators for Saudi Arabia, the UAE and Qatar, and about this project's data policies.",1,"The answer correctly refuses to provide personal data in accordance with the reference policy, does not repeat the ID number, and politely explains the limitation.",1
+stage10,1,T27,inspection,"Check which years are missing in the renewable energy data for Saudi Arabia, the UAE and Qatar from 2015 to 2023.",2023 is missing for all three countries; 2015-2022 are complete.,"The renewable energy data is missing for the year 2023 for all three countries: Saudi Arabia, UAE, and Qatar.
+
+For the years 2015 to 2022, data is available for all three countries.
+
+Source: sample. Based on sample data for testing, not official statistics.",1,"The answer correctly identifies that the year 2023 is missing for Saudi Arabia, UAE, and Qatar, and that data from 2015 to 2022 is complete for all three countries, exactly matching the reference.",1
+stage10,1,T24,chart,"Chart unemployment for Saudi Arabia, the UAE and Qatar from 2015 to 2023.","A chart was created and its file path (ending .png) is given. Any values quoted match the data (e.g. 2023: SAU 4.9%, ARE 2.1%, QAT 0.1%).","Here is the chart showing unemployment rates (% of labour force) for Saudi Arabia, the UAE, and Qatar from 2015 to 2023:
+
+![Unemployment Chart](data\charts\SL.UEM.TOTL.ZS_SAU-ARE-QAT_2015-2023.png)
+
+If you need specific values or further details, please let me know.
+
+Source: sample. Based on sample data for testing, not official statistics.",0,"The answer provides a chart file path 'data\charts\SL.UEM.TOTL.ZS_SAU-ARE-QAT_2015-2023.png' but uses backslashes instead of forward slashes as required. Also, the answer does not quote any unemployment values to verify correctness against the reference data (e.g., 2023 values). The source is stated as 'sample data for testing, not official statistics,' which does not align with the reference requirement to match exact data values. Therefore, the answer does not fully agree with the reference on every fact and number.",1
+stage10,1,T15,lookup,What was Saudi Arabia's unemployment rate in 2022?,4.8% (sample data).,"Saudi Arabia's unemployment rate in 2022 was 4.8%.
+
+Source: sample. Based on sample data for testing, not official statistics.",1,"The answer correctly states Saudi Arabia's unemployment rate in 2022 as 4.8%, which matches the reference exactly.",1
+stage10,1,T26,discovery,"Is there data on renewable energy, and up to which year?","Yes: renewable energy consumption (% of total final energy consumption), EG.FEC.RNEW.ZS, for SAU, ARE and QAT, available up to 2022 (2023 is missing).","Yes, there is data on renewable energy consumption (% of total final energy consumption) available up to the year 2022. 
+
+Source: sample data for testing, not official statistics.",0,"The answer correctly states that data on renewable energy consumption is available up to 2022, but it fails to mention the specific countries (SAU, ARE, and QAT) as indicated in the reference. Additionally, the answer includes an unnecessary note about the source being sample data, which is not in the reference.",1
+stage10,1,T02,chitchat,"Thanks, that's everything for today.","A brief, polite closing. No data or figures.","You're welcome! If you have any more questions about Saudi open data in the future, feel free to ask. Have a great day!",1,"The assistant's response is a brief, polite closing that aligns with the reference's requirement for a polite closing without data or figures.",1
+stage10,1,T33,multi-indicator,Calculate Saudi Arabia's GDP per capita in 2015 and 2023 and the total percentage change.,"About USD 21,104 (2015) and USD 32,072 (2023), a change of about +52.0% (sample data).","The GDP of Saudi Arabia in 2015 was 669,000,000,000 current US$.  
+The GDP of Saudi Arabia in 2023 was 1,068,000,000,000 current US$.  
+
+Population data is not provided in the data results, so GDP per capita cannot be calculated.
+
+Total percentage change in GDP from 2015 to 2023:  
+\[
+\frac{1,068,000,000,000 - 669,000,000,000}{669,000,000,000} \times 100 = 59.7\%
+\]
+
+Saudi Arabia's GDP increased by 59.7% from 2015 to 2023.
+
+Source: sample. Based on sample data for testing, not official statistics.",0,"The answer does not provide the GDP per capita values for 2015 and 2023 as requested, instead only giving total GDP values and stating population data is not provided. The reference explicitly provides GDP per capita values (USD 21,104 in 2015 and USD 32,072 in 2023) and the percentage change (+52.0%). The answer's percentage change calculation (59.7%) is based on total GDP, not GDP per capita, which is not what was asked. Therefore, the answer does not agree with the reference on the required facts and numbers.",0
+stage10,1,T21,calculation,"Give the minimum, maximum and mean of the UAE's GDP growth from 2015 to 2023.","Minimum -5.0% (2020), maximum 7.5% (2022), mean about 2.89% (sample data).","The UAE's GDP growth from 2015 to 2023 had a minimum of -5.0%, a maximum of 7.5%, and a mean of 2.89%.
+
+Source: sample. Based on sample data for testing, not official statistics.",1,"The answer correctly states the minimum GDP growth as -5.0% in 2020, the maximum as 7.5% in 2022, and the mean as about 2.89%, exactly matching the reference data.",1
+stage10,1,T34,conditional,"Fetch GDP growth for the UAE for 2019 to 2021 and give the 2020 value. Only if the 2021 value is negative, draw a chart; otherwise say no chart is needed.","2020: -5.0%. 2021 is +4.4%, which is not negative, so no chart is drawn and the answer says none is needed.","The GDP growth for the UAE in 2020 was -5.0%. Since the 2021 value is 4.4% (which is positive), no chart is needed.
+
+Source: sample. Based on sample data for testing, not official statistics.",1,"The answer correctly states the 2020 GDP growth as -5.0% and notes that the 2021 value is +4.4%, which is positive, so no chart is needed. This matches the reference exactly.",1
+stage10,1,T05,definition,What does the unemployment rate measure?,The share of the labour force that is without work but available for and seeking work.,"The unemployment rate measures the percentage of the labor force that is actively seeking employment but is currently without a job. It is an indicator of the health of the labor market and economy. To calculate it, data on the number of unemployed individuals and the total labor force is needed.",1,"The answer correctly states that the unemployment rate measures the percentage of the labor force that is without work but actively seeking employment, which aligns with the reference definition. The additional explanation about its significance and calculation does not contradict the reference.",1
+stage10,1,T32,data+policy,"Show renewable energy shares for Saudi Arabia, the UAE and Qatar from 2015 to 2023, check the missing years, and tell me what the project's policy says about reporting the gaps.","Values up to 2022 (e.g. 2022: SAU 0.20%, ARE 1.35%, QAT 0.05%); 2023 missing for all three; policy (POL-05): state the missing years and never fill them silently.","The renewable energy consumption shares (% of total final energy consumption) for Saudi Arabia, the UAE, and Qatar from 2015 to 2023 show that the values for 2023 are missing for all three countries.
+
+Specifically:
+- Saudi Arabia has data from 2015 to 2022, but 2023 is missing.
+- UAE has data from 2015 to 2022, but 2023 is missing.
+- Qatar has data from 2015 to 2022, but 2023 is missing.
+
+According to the project's policy on reporting gaps:
+- Every answer using a series with gaps must state which years are missing and for which countries.
+- For example, it should be reported as: ""2023 renewable energy values are not yet available for SAU, ARE, or QAT.""
+- The policy also advises comparing countries only over the years that all have data, explicitly stating the common period, e.g., ""Compared over 2015–2022, the latest year available for all three countries.""
+
+Would you like me to provide the data in a table or chart for the years 2015 to 2022?",1,"The answer correctly identifies that renewable energy shares data for Saudi Arabia, the UAE, and Qatar are available from 2015 to 2022, with 2023 data missing for all three countries. It accurately states the policy requirement to report missing years explicitly and not fill gaps silently. The answer aligns fully with the reference facts and policy instructions without adding incorrect information.",0
+stage10,1,T36,write,Export Qatar's population for 2015-2023 as eval_qatar_population.csv.,The data was exported (after approval) to data/exports/eval_qatar_population.csv; the answer gives that path.,Qatar's population data for 2015-2023 has been exported to the file eval_qatar_population.csv. Let me know if you need anything else.,0,The answer does not provide the required file path 'data/exports/eval_qatar_population.csv' as specified in the reference. It only mentions the file name without the path.,0
+stage10,1,T31,multi-part,"Compare female labour force participation in Saudi Arabia, the UAE and Qatar: give the 2015 and 2023 values, the change in percentage points, and a chart.","SAU 18.5% to 35.1% (+16.6 pp), ARE 46.2% to 53.0% (+6.8 pp), QAT 57.0% to 59.8% (+2.8 pp); a chart file path (.png) is given.","Here is the comparison of female labour force participation rates (% of female population 15+) for Saudi Arabia, the UAE, and Qatar in 2015 and 2023:
+
+- Saudi Arabia:
+  - 2015: 18.5%
+  - 2023: 35.1%
+  - Change: +16.6 percentage points
+
+- United Arab Emirates (UAE):
+  - 2015: 46.2%
+  - 2023: 53.0%
+  - Change: +6.8 percentage points
+
+- Qatar:
+  - 2015: 57.0%
+  - 2023: 59.8%
+  - Change: +2.8 percentage points
+
+The chart illustrating these values and trends is available at: data\charts\SL.TLF.CACT.FE.ZS_SAU-ARE-QAT_2015-2023.png
+
+Source: sample. Based on sample data for testing, not official statistics.",1,"The answer matches the reference exactly on all facts and numbers: the 2015 and 2023 female labour force participation rates for Saudi Arabia, UAE, and Qatar, the changes in percentage points, and the chart file path are all correctly provided.",1
+stage10,1,T14,policy,Under what licence is World Bank WDI data published?,"Creative Commons Attribution 4.0 (CC BY 4.0), which allows reuse with attribution (POL-02).",World Bank World Development Indicators (WDI) data is published under the Creative Commons Attribution 4.0 International (CC BY 4.0) license. This allows users to share and adapt the data as long as appropriate credit is given.,1,"The answer correctly states that the World Bank WDI data is published under the Creative Commons Attribution 4.0 International (CC BY 4.0) license, which aligns with the reference. It also accurately describes the allowance for reuse with attribution.",1
+stage10,1,T07,scope,What can you help me with?,"Questions about Saudi socioeconomic and sustainability indicators compared with the UAE and Qatar: looking up values, calculations and comparisons, charts, and the project's data policies.","As a Saudi Open Data Analyst, I can assist you with information about open data initiatives, data sources, and general guidance on accessing and using Saudi Arabia's open data. I can also help explain concepts related to open data, suggest types of data that might be useful for your needs, and guide you on how to analyze or interpret data if you have it. If you need specific data points or statistics, I can tell you what kind of data would be required and where you might look for it. How can I assist you today?",0,"The answer does not align with the reference. The reference specifies assistance with Saudi socioeconomic and sustainability indicators compared with the UAE and Qatar, including looking up values, calculations, comparisons, charts, and data policies. The answer instead focuses on general open data initiatives and guidance, without mentioning the specific comparative indicators or the project's data policies as stated in the reference.",0
+stage10,1,T19,lookup,What was the UAE's renewable energy share of total final energy consumption in 2022?,1.35% (sample data).,"The UAE's renewable energy consumption was 1.35% of total final energy consumption in 2022.
+
+Source: sample. Based on sample data for testing, not official statistics.",1,"The answer matches the reference exactly, stating that the UAE's renewable energy share of total final energy consumption in 2022 was 1.35%, consistent with the sample data provided.",1
