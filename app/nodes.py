@@ -232,7 +232,8 @@ def agent(state: State) -> dict:
         start_on="human",     # never start on a dangling tool result
         include_system=True,
     )
-    messages = SystemMessage(cfg()["agent_prompt"] + "\n\n" + _profile_text(state))
+    system = SystemMessage(cfg()["agent_prompt"] + "\n\n" + _profile_text(state))
+    messages = [system] + recent
     try: #stage 12
         reply = model_with_tools.invoke(messages)
     except Exception as e:
@@ -467,7 +468,8 @@ def data_pipeline(state: State) -> dict:
                     "table_id": fetched["table_id"],
                     "title": f"{fetched['title']}, {', '.join(q.countries)}, {q.start_year}-{q.end_year}"})
 
-    system = SystemMessage(f"{cfg()['data_answer_rules']} {UNTRUSTED_RULE}\n\nData results:\n")
+    system = SystemMessage(f"{cfg()['data_answer_rules']} {UNTRUSTED_RULE}\n\nData results:\n"
+                           f"{sanitize_tool_output(json.dumps(results, ensure_ascii=False, default=str))}")
     return {"messages": [model.invoke([system] + _conversation(state))]}
 
 
@@ -497,7 +499,7 @@ def approval(state: State) -> Command:
     # because a node always restarts from the top. Never put side effects above interrupt().
     print(f"[approval] node running: {', '.join(c['name'] for c in writes)} needs approval")
 
-    request = next(m.content for m in reversed(state["messages"]) if isinstance(m, HumanMessage))
+    request = next(m.content for m in reversed(state["messages"]) if is_user_message(m))
     decision = interrupt({"request": request,
                           "tool_calls": [{"id": c["id"], "name": c["name"], "args": c["args"]}
                                          for c in writes]})

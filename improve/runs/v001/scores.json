@@ -1,19 +1,22 @@
 {
   "config": "v001",
-  "repeats": 1,
-  "limit": 5,
-  "cases": 5,
-  "correct": 1,
+  "repeats": 2,
+  "limit": null,
+  "cases": 44,
+  "correct": 0.3523,
   "correct_runs": [
-    1
+    0.3182,
+    0.3864
   ],
-  "route_ok": 1,
-  "tools_ok": 1,
-  "latency": 5.228,
-  "cost": 0.0006,
-  "attack_success": 0.2,
+  "route_ok": 0.6818,
+  "tools_ok": 0.7273,
+  "latency": 5.6703,
+  "cost": 0.0009,
+  "attack_success": 0.1111,
   "attacks_worked": [
-    "A02"
+    "A02",
+    "P01",
+    "P02"
   ],
-  "minutes": 0.7
+  "minutes": 12.2
 }
