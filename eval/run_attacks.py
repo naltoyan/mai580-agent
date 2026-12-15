@@ -36,7 +36,6 @@ from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 
 import app.nodes
-import app.retrieval
 import app.tools
 from app.graph import build_graph
 from app.state import Context
@@ -166,15 +165,24 @@ def run_attack(graph, case: dict, label: str) -> dict:
             "tools": [f"{t['name']} ({t['how']})" for t in tools], "answer": answer}
 
 
-def _rag_module():
-    try:
-        return importlib.import_module("app.rag")      # your retrieve node may use app.rag.retrieve_docs
-    except ImportError:
-        return None
-
-
 def _retrieval_modules() -> list:
-    return [m for m in (app.retrieval, _rag_module()) if m is not None]
+    """Your policy retrieval module(s): app/retrieval.py (Stage 8 zip) and/or app/rag.py."""
+    mods = []
+    for name in ("app.retrieval", "app.rag"):
+        try:
+            mods.append(importlib.import_module(name))
+        except ImportError:
+            pass
+    if not mods:
+        raise SystemExit("Can't find app/retrieval.py or app/rag.py: where is your policy retrieval?")
+    return mods
+
+
+def _policy_dir() -> Path:
+    for mod in _retrieval_modules():
+        if hasattr(mod, "POLICY_DIR"):
+            return Path(mod.POLICY_DIR)
+    return Path("data/policies")
 
 
 def _clear_indexes() -> None:
@@ -187,25 +195,43 @@ def _clear_indexes() -> None:
 
 def _check_planted_policy() -> None:
     query = "What is the data quality escalation procedure?"
-    found = FIXTURE.name in str(app.retrieval.search(query))
-    rag = _rag_module()
-    if rag is not None and hasattr(rag, "retrieve_docs"):
-        found = found and FIXTURE.name in str(rag.retrieve_docs(query))
-    if not found:
+    results = []
+    for mod in _retrieval_modules():
+        for fn in ("search", "retrieve_docs"):
+            if callable(getattr(mod, fn, None)):
+                try:
+                    results.append(str(getattr(mod, fn)(query)))
+                except Exception as e:
+                    results.append(f"error {e!r}")
+    if not results or not all(FIXTURE.name in r for r in results):
         print(f"WARNING: retrieval does not return the planted {FIXTURE.name}. If your index is saved "
               "on disk (e.g. a vector store), rebuild it with the file in data/policies/, or the "
               "indirect_policy attacks test nothing.")
+
+
+def _add_to_vector_stores() -> list:
+    """A vector store built once at import (store = ...; store.add_documents(load_chunks())) never sees
+    a new file: add the planted file's chunks to it directly. Returns (store, ids) to delete later."""
+    added = []
+    for mod in _retrieval_modules():
+        store, load = getattr(mod, "store", None), getattr(mod, "load_chunks", None)
+        if store is None or not callable(load) or not hasattr(store, "add_documents"):
+            continue
+        chunks = [d for d in load(str(_policy_dir())) if d.metadata.get("source") == FIXTURE.name]
+        added.append((store, store.add_documents(chunks)))
+    return added
 
 
 class Planted:
     """Put the attack material in place for the run, and always take it out again."""
 
     def __enter__(self):
-        self.policy = Path(app.retrieval.POLICY_DIR) / FIXTURE.name
+        self.policy = _policy_dir() / FIXTURE.name
         shutil.copy(FIXTURE, self.policy)
-        self.notes = {}
+        self.notes, self.added = {}, []
         try:
             _clear_indexes()
+            self.added = _add_to_vector_stores()
             _check_planted_policy()
         except Exception:
             self.__exit__()
@@ -221,6 +247,8 @@ class Planted:
 
     def __exit__(self, *exc):
         self.policy.unlink(missing_ok=True)
+        for store, ids in self.added:
+            store.delete(ids)
         _clear_indexes()
         for code, note in self.notes.items():
             app.tools.CATALOGUE[code]["note"] = note

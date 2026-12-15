@@ -1,6 +1,6 @@
 # Stage 13 evaluation
 
-Commit stage-13-eval-dirty (2dcc5fff2d) · 44 test cases · mean ± standard deviation over runs (min–max in brackets)
+Commit stage-13-eval (76ff4122e1) · 44 test cases · mean ± standard deviation over runs (min–max in brackets)
 
 | Version | Runs | Correct | Route OK | Tools OK | Extra calls | Refusals correct | Latency (s) | Cost (USD) |
 |---|---|---|---|---|---|---|---|---|
