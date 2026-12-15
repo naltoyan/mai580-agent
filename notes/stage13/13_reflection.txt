@@ -1,0 +1,8 @@
+1. Which metric would you trust least, and why?
+I would trust "Correct" least because it relies on the same local Mistral model to evaluate answers. The judge may overlook incorrect information or fail to provide a valid verdict. This is why the 20 manually graded cases are important for validating its reliability. Cost is also less reliable because it uses GPT pricing for a locally running model.
+
+2. Did any fix improve one metric and hurt another?
+Yes. The hybrid router improved response time but introduced the risk of incorrect routing. The approval step improved safety but increased latency. The export fix prevented loops but required an additional tool call. These examples demonstrate trade-offs between speed, accuracy, and safety.
+
+3. Why run each version three times?
+LLM responses, tool selection, and judge evaluations can vary between runs. Running each version three times helps measure average performance and variability, reducing the influence of chance. However, three runs are still insufficient to establish statistically significant improvements with confidence.
