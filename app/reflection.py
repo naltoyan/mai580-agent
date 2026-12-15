@@ -1,7 +1,7 @@
 """Stage 15: reflection and recovery.
 
 After the agent's final answer:  validate -> respond         (supported: on to output_guard)
-                                          -> add_critique    (unsupported: back to the agent, at most MAX_RETRIES)
+                                          -> add_critique    (unsupported: back to the agent, at most max_retries)
                                           -> abstain         (still unsupported: say so instead)
 """
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
@@ -10,9 +10,9 @@ from pydantic import BaseModel
 
 from app.guard import sanitize_tool_output
 from app.llm import model
+from app.config import cfg
 from app.state import CRITIQUE, is_user_message
 
-MAX_RETRIES = 2
 ABSTAIN = ("I could not verify an answer to this against the data or the project's policies, so I won't "
            "give figures I can't support. You could narrow the question (one indicator, country and "
            "year range), or check the source directly on data.gov.sa or the World Bank Indicators site.")
@@ -67,7 +67,7 @@ def validate(state) -> dict:
 def route_after_validate(state) -> str:
     if state["evaluation_score"] == 1.0:
         return "respond"
-    if state.get("retry_count", 0) < MAX_RETRIES:
+    if state.get("retry_count", 0) < cfg()["max_retries"]:      # Stage 16: from the config
         return "add_critique"
     return "abstain"
 

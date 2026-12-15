@@ -3,6 +3,7 @@ from langchain_core.documents import Document
 from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_core.tools import tool
 from langchain_openai import OpenAIEmbeddings
+from app.config import cfg                       
 
 
 def load_chunks(folder="data/policies", size=800, overlap=150) -> list[Document]:
@@ -18,7 +19,8 @@ store = InMemoryVectorStore(OpenAIEmbeddings(model="text-embedding-3-small"))
 store.add_documents(load_chunks())
 
 
-def retrieve_docs(query: str, k: int = 4) -> list[dict]:
+def retrieve_docs(query: str, k: int | None = None) -> list[dict]:
+    k = k or cfg()["retrieval_k"]                     # Stage 16: from the config
     return [{"source": d.metadata["source"], "text": d.page_content}
             for d in store.similarity_search(query, k=k)]
 

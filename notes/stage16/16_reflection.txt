@@ -1,0 +1,8 @@
+1. Why is the list of editable fields itself a security control?
+It limits what the LLM can modify, preventing changes to security guards, permissions, approval requirements, and evaluation criteria. Value checks further ensure that proposed changes remain within safe limits.
+
+2. Could the improvement loop overfit to your test set? How would you detect it?
+Yes, because the same test cases are used for improvement and evaluation. Using separate development and test sets would help detect overfitting. Testing against new cases would also help verify genuine improvements. The current implementation lacks this separation.
+
+3. Who should be allowed to approve a new version in a real deployment?
+An authorized person responsible for the agent's output should approve new versions, with additional security review for security-sensitive changes. Approvers should review configuration changes, evaluation scores, and attack results. Their identities and decisions should be logged. Rollback should be immediately available to authorized operational staff.

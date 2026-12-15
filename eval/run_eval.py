@@ -194,9 +194,9 @@ def load_rows_any() -> list[dict]:
     return [json.loads(l) for l in TESTSET.read_text(encoding="utf-8").splitlines() if l.strip()]
 
 
-def evaluate(version: str, rep: int, cases: list[dict], resume: bool) -> dict:
+def evaluate(version: str, rep: int, cases: list[dict], resume: bool, config: str | None = None) -> dict:
     name, kwargs = VERSIONS[version]
-    graph = build_graph(name, **kwargs)              # fresh checkpointer and store for each run
+    graph = build_graph(name, config=config, **kwargs)   # fresh checkpointer and store; Stage 16 config
     path = rows_file(version, rep)
     done = {r["id"] for r in load_rows(path)} if resume else set()
     if not resume and path.exists():
@@ -220,6 +220,7 @@ def main() -> None:
     p.add_argument("--limit", type=int, help="only the first N cases")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--summarize", action="store_true")
+    p.add_argument("--config", help="Stage 16: config version, e.g. v002 (default: config/current.txt)")
     args = p.parse_args()
 
     if not args.summarize:
@@ -232,7 +233,7 @@ def main() -> None:
         for version in args.versions:
             for rep in range(1, args.repeats + 1):
                 started = time.time()
-                s = evaluate(version, rep, cases, args.resume)
+                s = evaluate(version, rep, cases, args.resume, args.config)
                 print(f"== {version} run {rep}: correct {s['correct']}, tools_ok {s['tools_ok']} "
                       f"({time.time() - started:.0f}s)\n")
     summarize(args.versions, args.repeats)

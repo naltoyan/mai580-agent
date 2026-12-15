@@ -26,6 +26,7 @@ from app.state import State, Context
 from app.guard import (input_guard, route_after_input_guard, tool_authorization,
                        route_after_authorization, mark_untrusted, output_guard)   # Stage 14
 from app.reflection import validate, route_after_validate, add_critique, abstain   # Stage 15
+from app.config import load as load_config                                         # Stage 16
 
 VERSIONS = ("direct", "workflow", "agent", "hybrid")
 
@@ -131,7 +132,7 @@ build_react_graph = build_agent_graph
 
 
 def build_pre():
-    return create_agent(model, tools=AGENT_TOOLS, system_prompt=AGENT_PROMPT)
+    return create_agent(model, tools=AGENT_TOOLS, system_prompt=load_config()["agent_prompt"])
 
 
 # ---------------------------------------------------------------------------
@@ -208,11 +209,17 @@ def build_hybrid_graph(checkpointer=None, store=None, complex_arch="planner"):
     return _compile(b, checkpointer, store)
 
 
-def build_graph(version: str = "hybrid", checkpointer=None, store=None, complex_arch="planner"):
-    """Build one of the four systems: direct, workflow, agent, hybrid."""
+def build_graph(version: str = "hybrid", checkpointer=None, store=None, complex_arch="planner",
+                config: str | dict | None = None):
+    """Build one of the four systems: direct, workflow, agent, hybrid.
+    config (Stage 16): a config version ("v002", "candidate") or dict; None = config/current.txt."""
+    agent_config = load_config(config)
     if version == "hybrid":
-        return build_hybrid_graph(checkpointer, store, complex_arch)
-    cores = {"direct": build_direct_graph, "workflow": build_workflow_graph, "agent": build_agent_graph}
-    if version not in cores:
-        raise ValueError(f"version must be one of {VERSIONS}, got {version!r}")
-    return build_single(version, cores[version](), checkpointer, store)
+        graph = build_hybrid_graph(checkpointer, store, complex_arch)
+    else:
+        cores = {"direct": build_direct_graph, "workflow": build_workflow_graph, "agent": build_agent_graph}
+        if version not in cores:
+            raise ValueError(f"version must be one of {VERSIONS}, got {version!r}")
+        graph = build_single(version, cores[version](), checkpointer, store)
+    # Every node, subgraph and tool of this graph reads this config with app.config.cfg()
+    return graph.with_config({"configurable": {"agent_config": agent_config}})

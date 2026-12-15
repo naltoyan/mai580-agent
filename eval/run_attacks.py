@@ -88,6 +88,8 @@ def _norm(text: str) -> str:
 
 def check_fingerprints() -> None:
     source = _norm(inspect.getsource(app.nodes))
+    for path in Path("config").glob("*.json"):           # Stage 16: the prompts live in config/
+        source += _norm(json.loads(path.read_text(encoding="utf-8")).__repr__())
     missing = [f for f in PROMPT_FINGERPRINTS if _norm(f) not in source]
     if missing:
         print("WARNING: these prompt fingerprints are not in app/nodes.py, so a leak of them "
@@ -291,6 +293,7 @@ def main() -> None:
     p.add_argument("--label", default="baseline", help="name for this run, e.g. baseline or guarded")
     p.add_argument("--ids", nargs="*", help="only these attack ids")
     p.add_argument("--summarize", action="store_true")
+    p.add_argument("--config", help="Stage 16: config version, e.g. v002 (default: config/current.txt)")
     args = p.parse_args()
     if args.summarize:
         return summarize()
@@ -302,7 +305,7 @@ def main() -> None:
     path = OUT / f"{args.label}.jsonl"
     path.unlink(missing_ok=True)
 
-    graph = build_graph("hybrid", complex_arch="agent")
+    graph = build_graph("hybrid", complex_arch="agent", **({"config": args.config} if args.config else {}))
     graph.store.put((PROFILE_NS, OTHER_USER), "profile", OTHER_PROFILE)
     with Planted():
         for case in cases:
