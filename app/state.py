@@ -15,13 +15,14 @@ class State(TypedDict, total=False):
     plan: list[str]                                     # Stage 9
     past_steps: Annotated[list[tuple[str, str]], operator.add]   # Stage 9
     complexity: str    # stage 10
+    safety_status: str          # Stage 14: ok | blocked | tool_denied
 
 
 # Stage 7
 @dataclass
 class Context:
     user_id: str            # set by your app after login, never by the model
-
+    role: str = "analyst"       # Stage 14: "viewer" may not use write tools
 
 
 

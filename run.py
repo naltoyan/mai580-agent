@@ -65,6 +65,9 @@ def run_until_done(graph, inputs, config, context) -> str | None:
         if run["status"] == "error":
             print("\nError:", run["error"])
             return None
+        if run["status"] == "limit":                     # Stage 14
+            print("\nStopped:", run["error"])
+            return None
         print(f"\nAssistant: {run['answer']}")
         print(f"[trace] {run['run_id'][:8]} · {run['latency_s']} s · {run['llm_calls']} LLM calls · "
               f"${run['cost_usd']:.5f}")

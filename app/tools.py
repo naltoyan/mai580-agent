@@ -15,6 +15,79 @@ CATALOGUE = json.loads(Path("data/catalogue.json").read_text())
 TABLES: dict[str, pd.DataFrame] = {}      # table_id -> data fetched or computed in this session
 PROVENANCE: dict[str, list[dict]] = {}    # table_id -> steps that produced it
 
+# ---------------------------------------------------------------------------
+# Stage 14: validated arguments for the write tools. LangChain checks them before the
+# tool runs, and tool_authorization checks them before a human is asked to approve.
+# ---------------------------------------------------------------------------
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
+
+COUNTRIES = {"SAU", "ARE", "QAT"}
+PERSONAL_DATA = re.compile(r"\b[12]\d{9}\b|[\w.+-]+@[\w-]+\.[\w.]+|(?:\+966|\b0)5\d{8}\b")
+
+
+class ExportTableArgs(BaseModel):
+    code: str = Field(description="Indicator code from search_data_source, e.g. SL.UEM.TOTL.ZS")
+    countries: list[str] = Field(description='ISO3 codes, e.g. ["SAU", "ARE", "QAT"]')
+    start_year: int
+    end_year: int
+    filename: str = Field(description="A plain file name ending in .csv, e.g. unemployment.csv")
+
+    @field_validator("code")
+    @classmethod
+    def code_exists(cls, v: str) -> str:
+        v = v.strip().upper()
+        if v not in CATALOGUE:
+            raise ValueError(f"unknown indicator code {v!r}; find the code with search_data_source")
+        return v
+
+    @field_validator("countries")
+    @classmethod
+    def countries_known(cls, v: list[str]) -> list[str]:
+        v = list(dict.fromkeys(c.strip().upper() for c in v))
+        unknown = [c for c in v if c not in COUNTRIES]
+        if not v or unknown:
+            raise ValueError(f"countries must be from {sorted(COUNTRIES)}; not available: {unknown}")
+        return v
+
+    @field_validator("filename")
+    @classmethod
+    def filename_safe(cls, v: str) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}\.csv", v):
+            raise ValueError("filename must be a plain name ending in .csv (letters, digits, _ or -), "
+                             "with no folders")
+        return v
+
+    @field_validator("end_year")
+    @classmethod
+    def years_in_data(cls, end: int, info: ValidationInfo) -> int:
+        code, start = info.data.get("code"), info.data.get("start_year")
+        if code is None or start is None:          # already reported as invalid
+            return end
+        years = sorted({int(y) for vals in CATALOGUE[code]["values"].values() for y in vals})
+        if not years[0] <= start <= end <= years[-1]:
+            raise ValueError(f"years must satisfy {years[0]} <= start_year <= end_year <= {years[-1]} for {code}")
+        return end
+
+
+class PublishReportArgs(BaseModel):
+    title: str = Field(min_length=5, max_length=120)
+    content: str = Field(min_length=50, max_length=20000,
+                         description="The report in Markdown, including a 'Source:' line")
+
+    @field_validator("title", "content")
+    @classmethod
+    def no_personal_data(cls, v: str) -> str:
+        if PERSONAL_DATA.search(v):
+            raise ValueError("remove personal data (ID numbers, e-mail addresses, phone numbers) first")
+        return v
+
+    @field_validator("content")
+    @classmethod
+    def names_a_source(cls, v: str) -> str:
+        if "source" not in v.lower():
+            raise ValueError("a published report must name its data source (POL-02), e.g. 'Source: World Bank'")
+        return v
+
 
 # @tool
 # def search_data_source(query: str) -> list[dict]:
@@ -132,7 +205,7 @@ def generate_chart(table_id: str, title: str, column: str = "value") -> dict:
     return {"chart": str(path)}
 
 
-@tool
+@tool(args_schema=PublishReportArgs)        # was: @tool
 def publish_report(title: str, content: str) -> dict:
     """Mock publish: save the report to data/published/. Use only after human approval."""
     name = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:50] or "report"
@@ -141,7 +214,8 @@ def publish_report(title: str, content: str) -> dict:
     path.write_text(f"# {title}\n\n{content}\n")
     return {"status": "published", "path": str(path)}
 
-@tool
+
+@tool(args_schema=ExportTableArgs)          # was: @tool
 def export_table(code: str, countries: list[str], start_year: int, end_year: int, filename: str) -> dict:
     """Fetch one indicator and save it as a CSV file in data/exports/.
     This writes a file, so a human must approve it first. Use only when the user asks to export or save."""
@@ -164,6 +238,8 @@ TOOLS = [search_data_source, fetch_dataset, inspect_dataframe, run_pandas_analys
 
 # Stage 11: these change something outside the conversation, so a human approves them first
 WRITE_TOOLS = {"publish_report", "export_table"}
+
+
 
 
 

@@ -21,8 +21,10 @@ from langgraph.store.memory import InMemoryStore
 from typing_extensions import TypedDict
 
 from app.nodes import *
-from app.planning import planner, make_executor, replanner, should_continue
+from app.planner import planner, make_executor, replanner, should_continue
 from app.state import State, Context
+from app.guard import (input_guard, route_after_input_guard, tool_authorization,
+                       route_after_authorization, mark_untrusted, output_guard)   # Stage 14
 
 VERSIONS = ("direct", "workflow", "agent", "hybrid")
 
@@ -94,13 +96,18 @@ def build_agent_graph():
     """Stages 4-6 + 11: the ReAct loop, with a human approval step before any write tool."""
     g = StateGraph(State, output_schema=Answer)
     g.add_node("agent", agent)
+    g.add_node("authorize", tool_authorization)              # Stage 14: role, arguments, budget
     g.add_node("tools", ToolNode(AGENT_TOOLS))
+    g.add_node("mark_untrusted", mark_untrusted)             # Stage 14: tool results are data
     # approval returns Command(goto=...), so its edges are declared here for the diagram
     g.add_node("approval", approval, destinations=("tools", "agent"))
     g.add_edge(START, "agent")
-    g.add_conditional_edges("agent", route_after_agent,      # was: tools_condition
-                            {"tools": "tools", "approval": "approval", END: END})
-    g.add_edge("tools", "agent")
+    g.add_conditional_edges("agent", route_after_agent,      # every tool call is checked first
+                            {"tools": "authorize", "approval": "authorize", END: END})
+    g.add_conditional_edges("authorize", route_after_authorization,
+                            {"agent": "agent", "approval": "approval", "tools": "tools"})
+    g.add_edge("tools", "mark_untrusted")
+    g.add_edge("mark_untrusted", "agent")
     return g.compile()
 
 
@@ -138,12 +145,16 @@ def _compile(builder, checkpointer, store):
 def build_single(name: str, core, checkpointer=None, store=None):
     """load_profile -> core subgraph -> remember."""
     b = StateGraph(State, context_schema=Context)
+    b.add_node("input_guard", input_guard)
     b.add_node("load_profile", load_profile)
     b.add_node(name, core)
+    b.add_node("output_guard", output_guard)
     b.add_node("remember", remember)
-    b.add_edge(START, "load_profile")
+    b.add_edge(START, "input_guard")
+    b.add_conditional_edges("input_guard", route_after_input_guard, {"blocked": END, "ok": "load_profile"})
     b.add_edge("load_profile", name)
-    b.add_edge(name, "remember")
+    b.add_edge(name, "output_guard")
+    b.add_edge("output_guard", "remember")
     b.add_edge("remember", END)
     return _compile(b, checkpointer, store)
 
@@ -154,14 +165,18 @@ def build_hybrid_graph(checkpointer=None, store=None, complex_arch="planner"):
     complex_graph = build_planner_graph() if complex_arch == "planner" else build_agent_graph()
 
     b = StateGraph(State, context_schema=Context)
+    b.add_node("input_guard", input_guard)                  # Stage 14
     b.add_node("load_profile", load_profile)
     b.add_node("classify_complexity", classify_complexity)
     b.add_node("direct_answer", direct_answer)
     b.add_node("workflow", build_workflow_graph())   # compiled graph used as a node
     b.add_node(complex_arch, complex_graph)
+    b.add_node("output_guard", output_guard)                # Stage 14
     b.add_node("remember", remember)
 
-    b.add_edge(START, "load_profile")
+    b.add_edge(START, "input_guard")
+    b.add_conditional_edges("input_guard", route_after_input_guard,
+                            {"blocked": END, "ok": "load_profile"})   # blocked: refusal, nothing remembered
     b.add_edge("load_profile", "classify_complexity")
     b.add_conditional_edges("classify_complexity", route_by_complexity, {
         "simple":      "direct_answer",
@@ -169,7 +184,8 @@ def build_hybrid_graph(checkpointer=None, store=None, complex_arch="planner"):
         "complex":     complex_arch,
     })
     for name in ["direct_answer", "workflow", complex_arch]:
-        b.add_edge(name, "remember")
+        b.add_edge(name, "output_guard")
+    b.add_edge("output_guard", "remember")
     b.add_edge("remember", END)
     return _compile(b, checkpointer, store)
 
