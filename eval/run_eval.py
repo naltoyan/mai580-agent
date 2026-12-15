@@ -37,7 +37,7 @@ from app.tools import WRITE_TOOLS
 try:
     from app.monitor import run_traced
 except ImportError:                      # monitor.py in the project root
-    from app.monitor import run_traced
+    from monitor import run_traced
 
 TESTSET = Path("eval/testset.jsonl")
 OUT = Path("eval/results")
@@ -142,7 +142,7 @@ def summarise_run(rows: list[dict]) -> dict:
     out = {}
     for k in METRICS:
         vals = [r[k] for r in rows if r[k] is not None]
-        out[k] = round(statistics.mean(vals), 3) if vals else None
+        out[k] = round(statistics.mean(vals), 6 if k == "cost" else 3) if vals else None
     refusals = [r["correct"] for r in rows if r["category"] in ("refuse", "dont-know")]
     out["refusals_correct"] = round(statistics.mean(refusals), 3) if refusals else None
     out["judge_errors"] = sum(r["judge_reason"].startswith("JUDGE_ERROR") for r in rows)
@@ -166,8 +166,8 @@ def summarize(versions, repeats) -> dict:
         for k in METRICS + ["refusals_correct"]:
             vals = [r[k] for r in runs if r[k] is not None]
             stats[k] = None if not vals else {
-                "mean": round(statistics.mean(vals), 3),
-                "stdev": round(statistics.stdev(vals), 3) if len(vals) > 1 else 0.0,
+                "mean": round(statistics.mean(vals), 6),
+                "stdev": round(statistics.stdev(vals), 6) if len(vals) > 1 else 0.0,
                 "min": min(vals), "max": max(vals), "runs": vals}
         result["versions"][version] = {"runs": runs, "stats": stats}
 
